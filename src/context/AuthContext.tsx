@@ -3,6 +3,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
@@ -76,7 +77,21 @@ async function ensureUserProfile(
   const snap = await getDoc(userRef);
 
   if (snap.exists()) {
-    return snap.data() as UserProfile;
+    const existing = snap.data() as UserProfile;
+    const trimmedName = overrides?.name?.trim() || firebaseUser.displayName?.trim();
+    const trimmedPhone = overrides?.phone?.trim();
+    const patch: Partial<Pick<UserProfile, 'name' | 'phone'>> = {};
+    if (trimmedName && (!existing.name || existing.name === 'Customer')) {
+      patch.name = trimmedName;
+    }
+    if (trimmedPhone && !existing.phone) {
+      patch.phone = trimmedPhone;
+    }
+    if (Object.keys(patch).length > 0) {
+      await updateDoc(userRef, patch);
+      return { ...existing, ...patch };
+    }
+    return existing;
   }
 
   const newProfile: UserProfile = {
@@ -103,6 +118,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
+  const isSigningUpRef = useRef(false);
 
   const loadProfile = useCallback(async (firebaseUser: User): Promise<UserProfile | null> => {
     try {
@@ -124,6 +140,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
       if (nextUser) {
+        if (isSigningUpRef.current) {
+          return;
+        }
         await loadProfile(nextUser);
       } else {
         setProfile(null);
@@ -161,6 +180,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       password: string,
       phone?: string,
     ): Promise<UserProfile> => {
+      isSigningUpRef.current = true;
       try {
         const { auth: firebaseAuth } = requireFirebase();
         const credential = await createUserWithEmailAndPassword(
@@ -174,9 +194,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const loaded = await ensureUserProfile(credential.user, { name, phone });
         setUser(credential.user);
         setProfile(loaded);
+        setLoading(false);
         return loaded;
       } catch (err) {
         throw normalizeAuthError(err);
+      } finally {
+        isSigningUpRef.current = false;
       }
     },
     [],
