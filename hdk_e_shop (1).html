@@ -1,0 +1,1563 @@
+<!DOCTYPE html>
+<html lang="bn" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HDK E-Shop | প্রিমিয়াম গ্যাজেট ও মোবাইল অ্যাক্সেসরিজ শপ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Hind Siliguri & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Hind+Siliguri:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        forest: {
+                            950: '#041A11',
+                            900: '#072A1C',
+                            800: '#0B2E1E',
+                            700: '#0F422D',
+                            600: '#145A3E',
+                        },
+                        amberbrand: {
+                            400: '#FBBF24',
+                            500: '#F59E0B',
+                            600: '#EA580C',
+                            700: '#C2410C',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['"Hind Siliguri"', '"Inter"', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Hind Siliguri', 'Inter', sans-serif;
+            background-color: #F8FAFC;
+            color: #1F2937;
+        }
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #F1F5F9; }
+        ::-webkit-scrollbar-thumb { background: #0F422D; border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: #EA580C; }
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .fade-in { animation: fadeIn 0.25s ease-out; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .slide-in-right { animation: slideInRight 0.28s ease-out; }
+        @keyframes slideInRight {
+            from { transform: translateX(100%); }
+            to { transform: translateX(0); }
+        }
+    </style>
+</head>
+<body class="flex flex-col min-h-screen antialiased overflow-x-hidden">
+
+    <!-- ==================== FLOATING RIGHT-EDGE CART WIDGET ==================== -->
+    <button type="button" id="floatingCartWidget"
+        class="fixed right-0 top-1/2 -translate-y-1/2 z-40 shadow-2xl rounded-l-xl overflow-hidden border border-r-0 border-amber-300 hover:scale-105 transition-transform focus:outline-none group">
+        <div class="bg-gradient-to-b from-amberbrand-500 to-amberbrand-600 text-white px-3.5 py-2.5 flex flex-col items-center justify-center">
+            <i class="fa-solid fa-bag-shopping text-lg mb-0.5 group-hover:animate-bounce"></i>
+            <span id="floatCartItemsText" class="text-[11px] font-bold leading-tight whitespace-nowrap">0 টি পণ্য</span>
+        </div>
+        <div class="bg-white text-forest-900 px-3 py-1.5 text-center border-t border-amber-100">
+            <span id="floatCartTotalText" class="text-xs font-extrabold whitespace-nowrap">৳0.00</span>
+        </div>
+    </button>
+
+    <!-- ==================== STICKY TOP HEADER (WHITE) ==================== -->
+    <header class="sticky top-0 z-40 bg-white shadow-sm">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between gap-3 sm:gap-6 h-16 sm:h-20">
+                <!-- Left: Modern Tech/Gadget SVG Logo -->
+                <button type="button" id="brandHomeBtn" class="flex items-center gap-2.5 shrink-0 text-left group">
+                    <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-forest-900 to-forest-700 flex items-center justify-center shadow-md shadow-forest-900/20 group-hover:scale-105 transition">
+                        <svg class="w-6 h-6" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="6" y="2" width="12" height="20" rx="3" stroke="#F59E0B" stroke-width="2"/>
+                            <path d="M12 6L9 12H12L11 16L15 10H12L12 6Z" fill="#FBBF24"/>
+                        </svg>
+                    </div>
+                    <div class="leading-none">
+                        <span class="block text-xl sm:text-2xl font-extrabold text-forest-900 tracking-tight">
+                            HDK <span class="text-amberbrand-600">E-Shop</span>
+                        </span>
+                        <span class="hidden sm:block text-[10px] font-semibold text-forest-700 tracking-wide uppercase mt-0.5">Gadgets & Accessories</span>
+                    </div>
+                </button>
+
+                <!-- Center: Wide Rounded Search Bar -->
+                <div class="hidden md:flex flex-grow max-w-2xl relative">
+                    <input type="text" id="desktopSearchInput" placeholder="গ্যাজেট বা অ্যাক্সেসরিজ খুঁজুন..."
+                        class="w-full pl-5 pr-12 py-2.5 rounded-full bg-gray-100 border border-gray-200 focus:bg-white focus:border-forest-700 focus:ring-2 focus:ring-forest-700/15 outline-none text-sm transition">
+                    <i class="fa-solid fa-magnifying-glass absolute right-4 top-1/2 -translate-y-1/2 text-gray-500"></i>
+                </div>
+
+                <!-- Right: Icon + Label Action Links -->
+                <div class="flex items-center gap-3 sm:gap-5 shrink-0">
+                    <button type="button" id="openTrackOrderBtn" class="flex flex-col items-center justify-center text-gray-700 hover:text-amberbrand-600 transition">
+                        <i class="fa-solid fa-truck-fast text-lg sm:text-xl"></i>
+                        <span class="text-[10px] sm:text-[11px] font-semibold mt-0.5 whitespace-nowrap">অর্ডার ট্র্যাক</span>
+                    </button>
+
+                    <button type="button" id="openWishlistBtn" class="relative flex flex-col items-center justify-center text-gray-700 hover:text-amberbrand-600 transition">
+                        <div class="relative">
+                            <i class="fa-regular fa-heart text-lg sm:text-xl"></i>
+                            <span id="wishlistCountBadge" class="absolute -top-2 -right-2.5 bg-amberbrand-600 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center leading-none">0</span>
+                        </div>
+                        <span class="text-[10px] sm:text-[11px] font-semibold mt-0.5 whitespace-nowrap">উইশলিস্ট</span>
+                    </button>
+
+                    <button type="button" id="openCartBtn" class="relative flex flex-col items-center justify-center text-gray-700 hover:text-amberbrand-600 transition">
+                        <div class="relative">
+                            <i class="fa-solid fa-cart-shopping text-lg sm:text-xl"></i>
+                            <span id="cartCountBadge" class="absolute -top-2 -right-2.5 bg-amberbrand-500 text-white text-[9px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center leading-none">0</span>
+                        </div>
+                        <span class="text-[10px] sm:text-[11px] font-semibold mt-0.5 whitespace-nowrap">কার্ট</span>
+                    </button>
+
+                    <button type="button" id="openAdminBtn" class="relative flex flex-col items-center justify-center text-forest-900 hover:text-amberbrand-600 transition">
+                        <div class="relative">
+                            <i class="fa-solid fa-user-shield text-lg sm:text-xl"></i>
+                            <span id="navOrderBadge" class="absolute -top-2 -right-3 bg-forest-900 text-amberbrand-400 text-[9px] font-bold px-1.5 py-0.5 rounded-full min-w-[18px] text-center leading-none">0</span>
+                        </div>
+                        <span class="text-[10px] sm:text-[11px] font-bold mt-0.5 whitespace-nowrap">অ্যাডমিন</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Mobile Search -->
+            <div class="md:hidden pb-3">
+                <div class="relative">
+                    <input type="text" id="mobileSearchInput" placeholder="গ্যাজেট বা অ্যাক্সেসরিজ খুঁজুন..."
+                        class="w-full pl-4 pr-10 py-2 rounded-full bg-gray-100 border border-gray-200 focus:bg-white focus:border-forest-700 outline-none text-sm">
+                    <i class="fa-solid fa-magnifying-glass absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-500 text-sm"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Deep Forest Green Category Navigation Bar -->
+        <nav id="darkCategoryNav" class="bg-gradient-to-r from-forest-900 via-forest-800 to-forest-900 text-white border-t border-forest-700/50">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div id="topCategoryLinks" class="flex items-center gap-1 sm:gap-2 overflow-x-auto no-scrollbar py-2.5 text-xs sm:text-sm font-medium whitespace-nowrap"></div>
+            </div>
+        </nav>
+    </header>
+
+    <!-- ==================== STOREFRONT VIEW ==================== -->
+    <main id="storefrontView" class="flex-grow">
+        <!-- Split Hero Banner Section -->
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-5 sm:pt-7">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-5">
+                <!-- Left (8 cols): Main Hero Slider -->
+                <div class="lg:col-span-8 relative h-60 sm:h-80 md:h-[360px] rounded-2xl overflow-hidden shadow-lg bg-gradient-to-br from-forest-900 to-forest-700 group">
+                    <div id="mainBannerSlides" class="w-full h-full relative"></div>
+                    <button type="button" id="prevBannerBtn" class="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/20 hover:bg-amberbrand-500 text-white flex items-center justify-center backdrop-blur-sm opacity-0 group-hover:opacity-100 transition z-20">
+                        <i class="fa-solid fa-chevron-left text-sm"></i>
+                    </button>
+                    <button type="button" id="nextBannerBtn" class="absolute right-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-white/20 hover:bg-amberbrand-500 text-white flex items-center justify-center backdrop-blur-sm opacity-0 group-hover:opacity-100 transition z-20">
+                        <i class="fa-solid fa-chevron-right text-sm"></i>
+                    </button>
+                    <div id="mainBannerDots" class="absolute bottom-4 left-5 flex items-center gap-2 z-20"></div>
+                </div>
+
+                <!-- Right (4 cols): Featured Combo Promo Card -->
+                <div id="sideBannerContainer" class="lg:col-span-4 relative h-52 sm:h-64 lg:h-[360px] rounded-2xl overflow-hidden shadow-lg bg-gradient-to-br from-forest-800 to-forest-950"></div>
+            </div>
+        </section>
+
+        <!-- Featured Categories Carousel -->
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 sm:pt-14 pb-4">
+            <div class="text-center mb-6 sm:mb-8">
+                <h2 class="text-2xl sm:text-3xl font-bold text-forest-900">Featured Categories</h2>
+                <p class="text-xs sm:text-sm text-gray-500 mt-1">জনপ্রিয় গ্যাজেট ও মোবাইল অ্যাক্সেসরিজ ক্যাটাগরি বেছে নিন</p>
+            </div>
+            <div class="relative">
+                <button type="button" id="catScrollLeftBtn"
+                    class="hidden sm:flex absolute -left-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-amberbrand-500 hover:bg-amberbrand-600 text-white shadow-lg items-center justify-center transition active:scale-95">
+                    <i class="fa-solid fa-chevron-left"></i>
+                </button>
+                <div id="featuredCategoriesTrack" class="flex items-stretch gap-4 sm:gap-5 overflow-x-auto no-scrollbar scroll-smooth py-2 px-1"></div>
+                <button type="button" id="catScrollRightBtn"
+                    class="hidden sm:flex absolute -right-3 top-1/2 -translate-y-1/2 z-10 w-10 h-10 rounded-full bg-amberbrand-500 hover:bg-amberbrand-600 text-white shadow-lg items-center justify-center transition active:scale-95">
+                    <i class="fa-solid fa-chevron-right"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- Product Filter Bar & Catalog -->
+        <section id="catalogSection" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl sm:text-3xl font-bold text-forest-900">Top Selling Gadgets</h2>
+                <p class="text-xs sm:text-sm text-gray-500 mt-1">১০০% অরিজিনাল গ্যাজেট ও মোবাইল অ্যাক্সেসরিজ — সেরা দামে ওয়ারেন্টিসহ</p>
+            </div>
+
+            <!-- Filter Bar -->
+            <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-4 mb-6 space-y-3">
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div id="filterCategoryPills" class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 max-w-full"></div>
+                    <span id="catalogCountBadge" class="text-xs font-bold bg-forest-900 text-amberbrand-400 px-3.5 py-1.5 rounded-full shrink-0">0টি পণ্য</span>
+                </div>
+                <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-gray-100">
+                    <div class="flex flex-wrap items-center gap-3">
+                        <div class="flex items-center gap-2">
+                            <label for="priceRangeFilter" class="text-xs sm:text-sm font-semibold text-gray-700"><i class="fa-solid fa-filter text-amberbrand-600 mr-1"></i>দাম:</label>
+                            <select id="priceRangeFilter" class="px-3 py-1.5 rounded-xl border border-gray-300 bg-gray-50 focus:bg-white focus:border-forest-700 outline-none text-xs sm:text-sm font-medium cursor-pointer">
+                                <option value="ALL">সব দাম</option>
+                                <option value="0-500">৫০০৳ এর নিচে</option>
+                                <option value="500-1500">৫০০৳ - ১৫০০৳</option>
+                                <option value="1500-3000">১৫০০৳ - ৩০০০৳</option>
+                                <option value="3000+">৩০০০৳+</option>
+                            </select>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <label for="sortFilter" class="text-xs sm:text-sm font-semibold text-gray-700"><i class="fa-solid fa-arrow-down-wide-short text-forest-700 mr-1"></i>সাজান:</label>
+                            <select id="sortFilter" class="px-3 py-1.5 rounded-xl border border-gray-300 bg-gray-50 focus:bg-white focus:border-forest-700 outline-none text-xs sm:text-sm font-medium cursor-pointer">
+                                <option value="newest">নতুন পণ্য</option>
+                                <option value="price-asc">দাম কম থেকে বেশি</option>
+                                <option value="price-desc">দাম বেশি থেকে কম</option>
+                            </select>
+                        </div>
+                    </div>
+                    <button type="button" id="resetFiltersBtn" class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-amberbrand-600 hover:text-white bg-amber-50 hover:bg-amberbrand-600 border border-amber-200 px-3.5 py-1.5 rounded-xl transition">
+                        <i class="fa-solid fa-rotate-left"></i> ফিল্টার রিসেট
+                    </button>
+                </div>
+            </div>
+
+            <!-- 1:1 Square Product Grid -->
+            <div id="productGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6"></div>
+
+            <!-- Empty State -->
+            <div id="noProductsFound" class="hidden py-16 text-center bg-white rounded-2xl border border-gray-200 mt-4">
+                <i class="fa-solid fa-microchip text-5xl text-gray-300 mb-3"></i>
+                <h3 class="text-lg font-bold text-gray-700">কোনো গ্যাজেট পাওয়া যায়নি</h3>
+                <p class="text-sm text-gray-500 mt-1">অন্য কোনো নাম দিয়ে খুঁজুন অথবা 'ফিল্টার রিসেট' বাটনে ক্লিক করুন।</p>
+            </div>
+        </section>
+
+        <!-- Trust Features Strip -->
+        <section class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-forest-900 text-amberbrand-400 flex items-center justify-center shrink-0 text-lg"><i class="fa-solid fa-truck-fast"></i></div>
+                    <div><p class="font-bold text-sm text-gray-900">দ্রুত ডেলিভারি</p><p class="text-xs text-gray-500">সারা বাংলাদেশে</p></div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-amberbrand-500 text-white flex items-center justify-center shrink-0 text-lg"><i class="fa-solid fa-hand-holding-dollar"></i></div>
+                    <div><p class="font-bold text-sm text-gray-900">ক্যাশ অন ডেলিভারি</p><p class="text-xs text-gray-500">চেক করে টাকা দিন</p></div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-forest-700 text-white flex items-center justify-center shrink-0 text-lg"><i class="fa-solid fa-shield-halved"></i></div>
+                    <div><p class="font-bold text-sm text-gray-900">অরিজিনাল প্রোডাক্ট</p><p class="text-xs text-gray-500">ওয়ারেন্টি সাপোর্ট</p></div>
+                </div>
+                <div class="bg-white rounded-2xl p-4 border border-gray-200 shadow-sm flex items-center gap-3">
+                    <div class="w-11 h-11 rounded-xl bg-amberbrand-600 text-white flex items-center justify-center shrink-0 text-lg"><i class="fa-solid fa-headset"></i></div>
+                    <div><p class="font-bold text-sm text-gray-900">২৪/৭ সাপোর্ট</p><p class="text-xs text-gray-500">যেকোনো প্রয়োজনে</p></div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- ==================== ADMIN PANEL VIEW ==================== -->
+    <section id="adminPanelView" class="hidden flex-grow bg-gray-100 py-6 sm:py-8">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="bg-gradient-to-r from-forest-900 via-forest-800 to-forest-700 text-white rounded-2xl p-5 sm:p-6 shadow-xl flex flex-wrap items-center justify-between gap-4 mb-6">
+                <div class="flex items-center gap-3.5">
+                    <div class="w-12 h-12 rounded-2xl bg-amberbrand-500 text-white flex items-center justify-center shadow-lg text-xl">
+                        <i class="fa-solid fa-gauge-high"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-xl sm:text-2xl font-bold">HDK E-Shop — অ্যাডমিন ড্যাশবোর্ড</h1>
+                        <p class="text-xs sm:text-sm text-emerald-200">অর্ডার, গ্যাজেট পণ্য ও ব্যানার সহজেই পরিচালনা করুন</p>
+                    </div>
+                </div>
+                <button type="button" id="backToStoreBtn" class="inline-flex items-center gap-2 bg-amberbrand-500 hover:bg-amberbrand-600 text-white font-bold text-sm px-5 py-2.5 rounded-xl shadow transition">
+                    <i class="fa-solid fa-store"></i> দোকানে ফিরে যান
+                </button>
+            </div>
+
+            <!-- KPI Cards -->
+            <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+                <div class="bg-white rounded-2xl p-5 border-l-4 border-forest-800 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-gray-500">মোট অর্ডার</p>
+                        <h3 id="kpiTotalOrders" class="text-2xl sm:text-3xl font-extrabold text-forest-900 mt-1">0</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-forest-900/10 text-forest-900 flex items-center justify-center text-xl"><i class="fa-solid fa-bag-shopping"></i></div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border-l-4 border-emerald-600 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-gray-500">মোট বিক্রি (৳)</p>
+                        <h3 id="kpiTotalSales" class="text-2xl sm:text-3xl font-extrabold text-emerald-700 mt-1">৳ 0</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-xl"><i class="fa-solid fa-bangladeshi-taka-sign"></i></div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border-l-4 border-amberbrand-500 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-gray-500">পেন্ডিং অর্ডার</p>
+                        <h3 id="kpiPendingOrders" class="text-2xl sm:text-3xl font-extrabold text-amberbrand-600 mt-1">0</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-amber-100 text-amberbrand-600 flex items-center justify-center text-xl"><i class="fa-solid fa-clock"></i></div>
+                </div>
+                <div class="bg-white rounded-2xl p-5 border-l-4 border-blue-600 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-xs font-semibold text-gray-500">ডেলিভারড অর্ডার</p>
+                        <h3 id="kpiDeliveredOrders" class="text-2xl sm:text-3xl font-extrabold text-blue-700 mt-1">0</h3>
+                    </div>
+                    <div class="w-11 h-11 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center text-xl"><i class="fa-solid fa-circle-check"></i></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <aside class="lg:col-span-3">
+                    <div class="bg-forest-900 text-white rounded-2xl p-3 space-y-1.5 shadow-lg sticky top-24">
+                        <button type="button" data-tab="ordersTab" class="admin-tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm bg-amberbrand-500 text-white transition">
+                            <i class="fa-solid fa-clipboard-list w-5 text-center"></i> ড্যাশবোর্ড ও অর্ডার সমূহ
+                        </button>
+                        <button type="button" data-tab="productsTab" class="admin-tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm text-gray-200 hover:bg-forest-700 transition">
+                            <i class="fa-solid fa-mobile-screen-button w-5 text-center"></i> পণ্য ম্যানেজমেন্ট
+                        </button>
+                        <button type="button" data-tab="bannersTab" class="admin-tab-btn w-full flex items-center gap-3 px-4 py-3 rounded-xl font-bold text-sm text-gray-200 hover:bg-forest-700 transition">
+                            <i class="fa-solid fa-images w-5 text-center"></i> ব্যানার ম্যানেজমেন্ট
+                        </button>
+                    </div>
+                </aside>
+
+                <div class="lg:col-span-9">
+                    <!-- TAB 1: ORDERS -->
+                    <div id="ordersTab" class="admin-tab-content space-y-4 fade-in">
+                        <div class="bg-white p-4 rounded-2xl border border-gray-200 shadow-sm flex flex-col sm:flex-row gap-3 justify-between">
+                            <div class="relative flex-grow max-w-md">
+                                <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400 text-sm"></i>
+                                <input type="text" id="adminOrderSearch" placeholder="অর্ডার আইডি, নাম বা ফোন নম্বর দিয়ে খুঁজুন..."
+                                    class="w-full pl-10 pr-4 py-2 rounded-xl border border-gray-300 focus:border-forest-700 outline-none text-sm">
+                            </div>
+                            <select id="adminOrderStatusFilter" class="px-4 py-2 rounded-xl border border-gray-300 focus:border-forest-700 outline-none text-sm bg-white font-semibold">
+                                <option value="ALL">সকল স্ট্যাটাস</option>
+                                <option value="Pending">Pending (পেন্ডিং)</option>
+                                <option value="Confirmed">Confirmed (কনফার্মড)</option>
+                                <option value="Shipped">Shipped (শিপড)</option>
+                                <option value="Delivered">Delivered (ডেলিভারড)</option>
+                                <option value="Cancelled">Cancelled (বাতিল)</option>
+                            </select>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden">
+                            <div class="overflow-x-auto">
+                                <table class="w-full text-left border-collapse min-w-[820px]">
+                                    <thead>
+                                        <tr class="bg-forest-900 text-white text-xs font-bold">
+                                            <th class="py-3.5 px-4">অর্ডার আইডি</th>
+                                            <th class="py-3.5 px-4">তারিখ</th>
+                                            <th class="py-3.5 px-4">কাস্টমার</th>
+                                            <th class="py-3.5 px-4">পণ্য(সমূহ)</th>
+                                            <th class="py-3.5 px-4">মোট বিল</th>
+                                            <th class="py-3.5 px-4">স্ট্যাটাস</th>
+                                            <th class="py-3.5 px-4 text-center">মুছুন</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="adminOrdersTableBody" class="divide-y divide-gray-100 text-sm"></tbody>
+                                </table>
+                            </div>
+                            <div id="adminOrdersEmpty" class="hidden py-12 text-center text-gray-500">
+                                <i class="fa-solid fa-inbox text-4xl text-gray-300 mb-2"></i>
+                                <p class="font-semibold">কোনো অর্ডার পাওয়া যায়নি</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 2: PRODUCTS -->
+                    <div id="productsTab" class="admin-tab-content hidden space-y-6 fade-in">
+                        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 sm:p-6">
+                            <h3 id="productFormTitle" class="text-lg font-bold text-forest-900 mb-4 pb-3 border-b border-gray-100 flex items-center gap-2">
+                                <i class="fa-solid fa-circle-plus text-amberbrand-600"></i> নতুন গ্যাজেট যোগ করুন
+                            </h3>
+                            <form id="adminProductForm" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <input type="hidden" id="editProductId">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">পণ্যের নাম *</label>
+                                    <input type="text" id="prodName" required placeholder="যেমন: Oraimo FreePods 4 TWS" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-forest-700 outline-none text-sm">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">ক্যাটাগরি *</label>
+                                    <select id="prodCategory" required class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-forest-700 outline-none text-sm bg-white">
+                                        <option value="ইয়ারবাডস ও হেডফোন">ইয়ারবাডস ও হেডফোন</option>
+                                        <option value="স্মার্টওয়াচ">স্মার্টওয়াচ</option>
+                                        <option value="চার্জার ও ক্যাবল">চার্জার ও ক্যাবল</option>
+                                        <option value="পাওয়ার ব্যাংক">পাওয়ার ব্যাংক</option>
+                                        <option value="মোবাইল কেস">মোবাইল কেস</option>
+                                        <option value="গেমিং গ্যাজেট">গেমিং গ্যাজেট</option>
+                                        <option value="ট্রাইপড ও মাইক">ট্রাইপড ও মাইক</option>
+                                        <option value="অ্যাক্সেসরিজ">অ্যাক্সেসরিজ</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">বিক্রয় মূল্য (৳) *</label>
+                                    <input type="number" id="prodPrice" required min="1" placeholder="1490" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-forest-700 outline-none text-sm">
+                                </div>
+                                <div class="grid grid-cols-2 gap-3">
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-700 mb-1">আগের দাম (৳)</label>
+                                        <input type="number" id="prodOldPrice" min="0" placeholder="1850" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-forest-700 outline-none text-sm">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs font-bold text-gray-700 mb-1">স্টক *</label>
+                                        <input type="number" id="prodStock" required min="0" value="20" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-forest-700 outline-none text-sm">
+                                    </div>
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">বিস্তারিত বিবরণ *</label>
+                                    <textarea id="prodDesc" rows="2" required placeholder="ফিচার, ওয়ারেন্টি ও স্পেসিফিকেশন লিখুন..." class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-forest-700 outline-none text-sm"></textarea>
+                                </div>
+                                <div class="sm:col-span-2 bg-gray-50 p-4 rounded-xl border border-dashed border-gray-300 space-y-2.5">
+                                    <label class="block text-xs font-bold text-forest-900"><i class="fa-solid fa-cloud-arrow-up text-amberbrand-600 mr-1"></i> পণ্যের ছবি আপলোড করুন (Base64 ডিভাইস থেকে অথবা URL)</label>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                                        <input type="file" id="prodImageFile" accept="image/*" class="text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-forest-900 file:text-white hover:file:bg-forest-700 cursor-pointer">
+                                        <input type="url" id="prodImageUrl" placeholder="https://images.unsplash.com/..." class="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white outline-none text-xs">
+                                    </div>
+                                    <img id="prodImagePreview" src="" alt="Preview" class="hidden w-24 h-24 aspect-square object-cover rounded-xl border border-gray-300 mt-2">
+                                </div>
+                                <div class="sm:col-span-2 flex gap-2 pt-1">
+                                    <button type="submit" id="saveProductBtn" class="flex-grow bg-forest-900 hover:bg-forest-700 text-white font-bold py-3 rounded-xl shadow transition text-sm">পণ্য সেভ করুন</button>
+                                    <button type="button" id="cancelEditProductBtn" class="hidden bg-gray-200 hover:bg-gray-300 text-gray-700 font-bold px-5 py-3 rounded-xl text-sm">বাতিল</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-base font-bold text-forest-900">সকল গ্যাজেটের তালিকা</h3>
+                                <span id="adminProductCount" class="text-xs font-bold bg-amber-100 text-amberbrand-700 px-3 py-1 rounded-full">0টি</span>
+                            </div>
+                            <div id="adminProductList" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                        </div>
+                    </div>
+
+                    <!-- TAB 3: BANNERS -->
+                    <div id="bannersTab" class="admin-tab-content hidden space-y-6 fade-in">
+                        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5 sm:p-6">
+                            <h3 class="text-lg font-bold text-forest-900 mb-4 pb-3 border-b border-gray-100 flex items-center gap-2">
+                                <i class="fa-solid fa-panorama text-amberbrand-600"></i> নতুন ব্যানার যোগ করুন
+                            </h3>
+                            <form id="adminBannerForm" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">ব্যানারের ধরন *</label>
+                                    <select id="bannerType" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white outline-none text-sm font-semibold">
+                                        <option value="main">মেইন হিরো স্লাইডার (২/৩ অংশ)</option>
+                                        <option value="side">ডান পাশের প্রোমো ব্যানার (১/৩ অংশ)</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">শিরোনাম *</label>
+                                    <input type="text" id="bannerTitle" required placeholder="যেমন: ৬৫W GaN ফাস্ট চার্জারে ছাড়!" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 outline-none text-sm">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label class="block text-xs font-bold text-gray-700 mb-1">সাব-টাইটেল *</label>
+                                    <input type="text" id="bannerSubtitle" required placeholder="অরিজিনাল মোবাইল অ্যাক্সেসরিজে বিশেষ অফার।" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 outline-none text-sm">
+                                </div>
+                                <div class="sm:col-span-2 bg-gray-50 p-4 rounded-xl border border-dashed border-gray-300 space-y-2.5">
+                                    <label class="block text-xs font-bold text-forest-900">ব্যানারের ছবি আপলোড করুন অথবা URL দিন</label>
+                                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-center">
+                                        <input type="file" id="bannerImageFile" accept="image/*" class="text-xs text-gray-600 file:mr-3 file:py-2 file:px-3 file:rounded-lg file:border-0 file:text-xs file:font-bold file:bg-forest-900 file:text-white hover:file:bg-forest-700 cursor-pointer">
+                                        <input type="url" id="bannerImageUrl" placeholder="https://images.unsplash.com/..." class="w-full px-3 py-2 rounded-lg border border-gray-300 bg-white outline-none text-xs">
+                                    </div>
+                                    <img id="bannerImagePreview" src="" alt="Preview" class="hidden w-full h-32 object-cover rounded-xl border border-gray-300">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <button type="submit" class="w-full bg-amberbrand-500 hover:bg-amberbrand-600 text-white font-bold py-3 rounded-xl shadow transition text-sm">ব্যানার যুক্ত করুন</button>
+                                </div>
+                            </form>
+                        </div>
+
+                        <div class="bg-white rounded-2xl border border-gray-200 shadow-sm p-5">
+                            <h3 class="text-base font-bold text-forest-900 mb-4">বর্তমান ব্যানারসমূহ</h3>
+                            <div id="adminBannerList" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== PRODUCT DETAIL MODAL ==================== -->
+    <div id="productDetailModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-3xl w-full overflow-hidden shadow-2xl fade-in my-auto relative">
+            <button type="button" id="closeProductModalBtn" class="absolute top-4 right-4 z-10 w-9 h-9 rounded-full bg-white/90 hover:bg-gray-100 text-gray-800 shadow flex items-center justify-center">
+                <i class="fa-solid fa-xmark text-lg"></i>
+            </button>
+            <div class="grid grid-cols-1 md:grid-cols-2">
+                <div class="bg-gray-100 aspect-square w-full relative overflow-hidden">
+                    <img id="modalProdImg" src="" alt="" class="w-full h-full object-cover">
+                    <span id="modalProdStockBadge" class="absolute top-4 left-4 text-xs font-bold px-3 py-1 rounded-full shadow"></span>
+                </div>
+                <div class="p-6 sm:p-8 flex flex-col justify-between">
+                    <div>
+                        <span id="modalProdCategory" class="text-xs font-bold text-forest-900 bg-emerald-100 px-3 py-1 rounded-full"></span>
+                        <h2 id="modalProdName" class="text-2xl font-bold text-gray-900 mt-3 leading-snug"></h2>
+                        <div class="flex items-baseline gap-2 mt-2">
+                            <span id="modalProdPrice" class="text-3xl font-extrabold text-forest-900"></span>
+                            <span id="modalProdOldPrice" class="text-sm text-gray-400 line-through"></span>
+                        </div>
+                        <p id="modalProdDesc" class="text-sm text-gray-600 mt-4 leading-relaxed"></p>
+                    </div>
+                    <div class="mt-6 pt-5 border-t border-gray-100 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="font-semibold text-gray-700 text-sm">পরিমাণ:</span>
+                            <div class="flex items-center border border-gray-300 rounded-xl overflow-hidden">
+                                <button type="button" id="modalQtyMinus" class="px-3.5 py-2 bg-gray-100 hover:bg-gray-200 font-bold">-</button>
+                                <input type="number" id="modalQtyInput" value="1" min="1" class="w-12 text-center py-2 font-bold outline-none">
+                                <button type="button" id="modalQtyPlus" class="px-3.5 py-2 bg-gray-100 hover:bg-gray-200 font-bold">+</button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <button type="button" id="modalAddToCartBtn" class="bg-forest-900 hover:bg-forest-700 text-white font-bold py-3 px-4 rounded-xl shadow transition flex items-center justify-center gap-2 text-sm">
+                                <i class="fa-solid fa-cart-plus"></i> কার্টে যোগ করুন
+                            </button>
+                            <button type="button" id="modalOrderNowBtn" class="bg-gradient-to-r from-amberbrand-500 to-amberbrand-600 hover:from-amberbrand-600 hover:to-amberbrand-700 text-white font-bold py-3 px-4 rounded-xl shadow transition flex items-center justify-center gap-2 text-sm">
+                                <i class="fa-solid fa-bolt"></i> সরাসরি অর্ডার করুন
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== CART DRAWER ==================== -->
+    <div id="cartDrawerModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-end">
+        <div class="bg-white w-full max-w-md h-full flex flex-col shadow-2xl slide-in-right">
+            <div class="p-5 bg-forest-900 text-white flex items-center justify-between">
+                <h3 class="text-lg font-bold flex items-center gap-2"><i class="fa-solid fa-cart-shopping text-amberbrand-400"></i> আপনার শপিং কার্ট</h3>
+                <button type="button" id="closeCartBtn" class="w-9 h-9 rounded-full bg-forest-700 hover:bg-forest-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="cartItemsContainer" class="flex-grow overflow-y-auto p-5 space-y-3"></div>
+            <div class="p-5 border-t border-gray-200 bg-gray-50 space-y-3">
+                <div class="flex justify-between items-center font-bold text-gray-900">
+                    <span>মোট মূল্য (ডেলিভারি ছাড়া):</span>
+                    <span id="cartSubtotalText" class="text-xl text-forest-900">৳ 0</span>
+                </div>
+                <button type="button" id="cartCheckoutBtn" class="w-full bg-gradient-to-r from-amberbrand-500 to-amberbrand-600 hover:from-amberbrand-600 hover:to-amberbrand-700 text-white font-bold py-3.5 rounded-xl shadow-lg transition disabled:opacity-50">
+                    চেকআউট ও অর্ডার করুন
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== WISHLIST MODAL ==================== -->
+    <div id="wishlistModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full shadow-2xl overflow-hidden fade-in">
+            <div class="p-5 bg-forest-900 text-white flex items-center justify-between">
+                <h3 class="text-lg font-bold flex items-center gap-2"><i class="fa-solid fa-heart text-amberbrand-400"></i> আপনার উইশলিস্ট</h3>
+                <button type="button" id="closeWishlistBtn" class="w-8 h-8 rounded-full bg-forest-700 hover:bg-forest-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="wishlistItemsContainer" class="p-5 max-h-96 overflow-y-auto space-y-3"></div>
+        </div>
+    </div>
+
+    <!-- ==================== TRACK ORDER MODAL ==================== -->
+    <div id="trackOrderModal" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full shadow-2xl overflow-hidden fade-in">
+            <div class="p-5 bg-forest-900 text-white flex items-center justify-between">
+                <h3 class="text-lg font-bold flex items-center gap-2"><i class="fa-solid fa-truck-fast text-amberbrand-400"></i> অর্ডার ট্র্যাক করুন</h3>
+                <button type="button" id="closeTrackOrderBtn" class="w-8 h-8 rounded-full bg-forest-700 hover:bg-forest-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="p-6 space-y-4">
+                <p class="text-sm text-gray-600">আপনার অর্ডার আইডি (যেমন: <b>HDK-1042</b>) অথবা মোবাইল নম্বর দিয়ে অর্ডারের বর্তমান অবস্থা জানুন।</p>
+                <div class="flex gap-2">
+                    <input type="text" id="trackOrderInput" placeholder="HDK-1042 বা 017XXXXXXXX" class="flex-grow px-4 py-2.5 rounded-xl border border-gray-300 focus:border-forest-700 outline-none text-sm">
+                    <button type="button" id="doTrackOrderBtn" class="bg-amberbrand-500 hover:bg-amberbrand-600 text-white font-bold px-5 py-2.5 rounded-xl text-sm transition">খুঁজুন</button>
+                </div>
+                <div id="trackOrderResult" class="space-y-2 pt-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== CHECKOUT MODAL ==================== -->
+    <div id="checkoutModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4 overflow-y-auto">
+        <div class="bg-white rounded-3xl max-w-xl w-full shadow-2xl fade-in my-6 overflow-hidden">
+            <div class="bg-forest-900 text-white px-6 py-4 flex items-center justify-between">
+                <h3 class="text-lg font-bold flex items-center gap-2"><i class="fa-solid fa-clipboard-check text-amberbrand-400"></i> অর্ডার কনফার্ম করুন</h3>
+                <button type="button" id="closeCheckoutBtn" class="w-8 h-8 rounded-full bg-forest-700 hover:bg-forest-600 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="checkoutForm" class="p-6 space-y-4">
+                <div class="bg-gray-50 border border-gray-200 rounded-2xl p-4">
+                    <p class="text-xs font-bold text-gray-500 uppercase mb-2">নির্বাচিত পণ্যসমূহ</p>
+                    <div id="checkoutItemsList" class="space-y-1.5 text-sm"></div>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">আপনার নাম *</label>
+                        <input type="text" id="chkName" required placeholder="পূর্ণ নাম লিখুন" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-forest-700 outline-none text-sm">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-700 mb-1">মোবাইল নম্বর *</label>
+                        <input type="tel" id="chkPhone" required placeholder="017XXXXXXXX" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-forest-700 outline-none text-sm">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">সম্পূর্ণ ঠিকানা *</label>
+                    <textarea id="chkAddress" rows="2" required placeholder="বাসা নং, রোড, এলাকা, থানা ও জেলা" class="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-forest-700 outline-none text-sm"></textarea>
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <label id="chkLabelInside" class="cursor-pointer border-2 border-forest-900 bg-emerald-50 rounded-xl p-3 flex items-center justify-between">
+                        <span class="flex items-center gap-2 text-xs sm:text-sm font-bold"><input type="radio" name="chkDelivery" value="60" checked class="accent-forest-900"> ঢাকার ভেতরে</span>
+                        <span class="font-bold text-forest-900 text-sm">৳60</span>
+                    </label>
+                    <label id="chkLabelOutside" class="cursor-pointer border-2 border-gray-200 bg-white rounded-xl p-3 flex items-center justify-between">
+                        <span class="flex items-center gap-2 text-xs sm:text-sm font-bold"><input type="radio" name="chkDelivery" value="120" class="accent-forest-900"> ঢাকার বাইরে</span>
+                        <span class="font-bold text-gray-700 text-sm">৳120</span>
+                    </label>
+                </div>
+                <div class="border-t border-gray-200 pt-3 space-y-1.5 text-sm">
+                    <div class="flex justify-between text-gray-600"><span>সাবটোটাল:</span><span id="chkSubtotal" class="font-bold text-gray-900">৳ 0</span></div>
+                    <div class="flex justify-between text-gray-600"><span>ডেলিভারি চার্জ:</span><span id="chkDeliveryCharge" class="font-bold text-gray-900">৳ 60</span></div>
+                    <div class="flex justify-between items-center text-lg font-extrabold text-forest-900 pt-2 border-t border-gray-100"><span>মোট বিল:</span><span id="chkGrandTotal" class="text-2xl text-amberbrand-600">৳ 0</span></div>
+                </div>
+                <button type="submit" class="w-full bg-gradient-to-r from-amberbrand-500 to-amberbrand-600 hover:from-amberbrand-600 hover:to-amberbrand-700 text-white font-bold py-3.5 rounded-xl shadow-lg transition">
+                    অর্ডার নিশ্চিত করুন (ক্যাশ অন ডেলিভারি)
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ==================== ORDER SUCCESS MODAL ==================== -->
+    <div id="orderSuccessModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-8 text-center shadow-2xl fade-in">
+            <div class="w-16 h-16 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center mx-auto mb-4 text-3xl"><i class="fa-solid fa-check"></i></div>
+            <h3 class="text-2xl font-bold text-forest-900">ধন্যবাদ! অর্ডার সফল হয়েছে</h3>
+            <p class="text-sm text-gray-600 mt-2">আপনার অর্ডারটি আমরা গ্রহণ করেছি। খুব শীঘ্রই আমাদের প্রতিনিধি যোগাযোগ করবেন।</p>
+            <div class="bg-gray-50 border border-gray-200 rounded-2xl p-4 my-5">
+                <p class="text-xs text-gray-500 font-semibold">আপনার অর্ডার আইডি</p>
+                <p id="successOrderIdText" class="text-2xl font-extrabold text-amberbrand-600 tracking-wider mt-1">HDK-1042</p>
+            </div>
+            <button type="button" id="closeSuccessBtn" class="w-full bg-forest-900 hover:bg-forest-700 text-white font-bold py-3 rounded-xl">ঠিক আছে</button>
+        </div>
+    </div>
+
+    <!-- ==================== TOAST ==================== -->
+    <div id="toast" class="hidden fixed bottom-6 left-1/2 -translate-x-1/2 z-50 bg-forest-900 text-white px-5 py-3 rounded-full shadow-2xl flex items-center gap-2.5 text-sm font-medium fade-in border border-forest-700">
+        <i id="toastIcon" class="fa-solid fa-circle-check text-amberbrand-400"></i>
+        <span id="toastText"></span>
+    </div>
+
+    <!-- ==================== FOOTER ==================== -->
+    <footer class="bg-forest-900 text-gray-300 mt-auto border-t-4 border-amberbrand-500">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 text-center md:text-left">
+                <div>
+                    <h4 class="text-2xl font-extrabold text-white mb-2">HDK <span class="text-amberbrand-400">E-Shop</span></h4>
+                    <p class="text-sm text-emerald-100/80">সারা বাংলাদেশে অরিজিনাল গ্যাজেট ও প্রিমিয়াম মোবাইল অ্যাক্সেসরিজ সরবরাহকারী বিশ্বস্ত অনলাইন শপ।</p>
+                </div>
+                <div>
+                    <h5 class="text-base font-bold text-white mb-2">যোগাযোগ</h5>
+                    <p class="text-sm"><i class="fa-solid fa-phone text-amberbrand-400 mr-2"></i>+880 1700-000000</p>
+                    <p class="text-sm mt-1"><i class="fa-solid fa-location-dot text-amberbrand-400 mr-2"></i>ঢাকা, বাংলাদেশ</p>
+                </div>
+                <div>
+                    <h5 class="text-base font-bold text-white mb-2">আমাদের সেবা</h5>
+                    <p class="text-sm">ক্যাশ অন ডেলিভারি • দ্রুত শিপিং • ৭ দিন সহজ রিটার্ন</p>
+                </div>
+            </div>
+            <div class="border-t border-forest-700 mt-8 pt-6 text-center text-xs text-emerald-200/70">
+                &copy; ২০২৬ HDK E-Shop। সর্বস্বত্ব সংরক্ষিত।
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== JAVASCRIPT ==================== -->
+    <script>
+        const KEYS = {
+            PRODUCTS: 'hdk_gadget_products_v1',
+            BANNERS: 'hdk_gadget_banners_v1',
+            ORDERS: 'hdk_gadget_orders_v1',
+            CART: 'hdk_gadget_cart_v1',
+            WISHLIST: 'hdk_gadget_wishlist_v1'
+        };
+
+        const TOP_NAV_CATS = [
+            'সব পণ্য',
+            'ইয়ারবাডস ও হেডফোন',
+            'স্মার্টওয়াচ',
+            'চার্জার ও ক্যাবল',
+            'পাওয়ার ব্যাংক',
+            'মোবাইল কেস',
+            'গেমিং গ্যাজেট',
+            'ট্রাইপড ও মাইক',
+            'অ্যাক্সেসরিজ'
+        ];
+
+        const FEATURED_CATS = [
+            {
+                label: 'ইয়ারবাডস',
+                filter: 'ইয়ারবাডস ও হেডফোন',
+                bg: 'bg-amber-50',
+                svg: `<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="#EA580C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>`
+            },
+            {
+                label: 'স্মার্টওয়াচ',
+                filter: 'স্মার্টওয়াচ',
+                bg: 'bg-emerald-50',
+                svg: `<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="#0F422D" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="6" width="12" height="12" rx="3"/><path d="M9 6V3h6v3M9 18v3h6v-3M12 10v2l1.5 1.5"/></svg>`
+            },
+            {
+                label: 'ফাস্ট চার্জার',
+                filter: 'চার্জার ও ক্যাবল',
+                bg: 'bg-yellow-50',
+                svg: `<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/></svg>`
+            },
+            {
+                label: 'পাওয়ার ব্যাংক',
+                filter: 'পাওয়ার ব্যাংক',
+                bg: 'bg-teal-50',
+                svg: `<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="#0F766E" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 8v4M10 10h4M10 16h4"/></svg>`
+            },
+            {
+                label: 'মোবাইল কেস',
+                filter: 'মোবাইল কেস',
+                bg: 'bg-blue-50',
+                svg: `<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="#2563EB" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="3"/><circle cx="10" cy="6" r="1"/><circle cx="14" cy="6" r="1"/></svg>`
+            },
+            {
+                label: 'ডাটা ক্যাবল',
+                filter: 'চার্জার ও ক্যাবল',
+                bg: 'bg-purple-50',
+                svg: `<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="#7C3AED" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22v-5M9 8V2M15 8V2M7 8h10v4a5 5 0 0 1-10 0V8z"/></svg>`
+            },
+            {
+                label: 'গেমিং কুলার',
+                filter: 'গেমিং গ্যাজেট',
+                bg: 'bg-rose-50',
+                svg: `<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="#E11D48" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="6" y1="12" x2="10" y2="12"/><line x1="8" y1="10" x2="8" y2="14"/><line x1="15" y1="13" x2="15.01" y2="13"/><line x1="18" y1="11" x2="18.01" y2="11"/><rect x="2" y="6" width="20" height="12" rx="6"/></svg>`
+            },
+            {
+                label: 'ট্রাইপড ও মাইক',
+                filter: 'ট্রাইপড ও মাইক',
+                bg: 'bg-orange-50',
+                svg: `<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="#C2410C" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/></svg>`
+            }
+        ];
+
+        const DEFAULT_BANNERS = [
+            {
+                id: 'b-main-1',
+                type: 'main',
+                title: 'প্রিমিয়াম TWS ইয়ারবাড ও স্মার্টওয়াচ — সেরা দামে',
+                subtitle: 'অরিজিনাল অডিও গ্যাজেট ও ফিটনেস ওয়াচে পেয়ে যান আকর্ষণীয় ছাড় ও দ্রুত হোম ডেলিভারি।',
+                image: 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=1200&q=80'
+            },
+            {
+                id: 'b-main-2',
+                type: 'main',
+                title: 'অরিজিনাল ৬৫W GaN ফাস্ট চার্জার ও পাওয়ার ব্যাংক',
+                subtitle: 'নিরাপদ ও সুপার-ফাস্ট চার্জিং সলিউশন এখন আপনার হাতের নাগালে।',
+                image: 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=1200&q=80'
+            },
+            {
+                id: 'b-side-1',
+                type: 'side',
+                title: 'গেমিং ও ভ্লগিং গ্যাজেট কম্বো — ২৫% ছাড়',
+                subtitle: 'সীমিত সময়ের জন্য সেরা অফার!',
+                image: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?auto=format&fit=crop&w=800&q=80'
+            }
+        ];
+
+        const DEFAULT_PRODUCTS = [
+            {
+                id: 'p-1',
+                name: 'Oraimo FreePods 4 TWS Earbuds',
+                category: 'ইয়ারবাডস ও হেডফোন',
+                price: 2650,
+                oldPrice: 3200,
+                stock: 20,
+                description: 'অ্যাক্টিভ নয়েজ ক্যান্সেলেশন (ANC), ৩৫.৫ ঘণ্টা প্লেব্যাক এবং সুপার বাস কোয়ালিটিসহ অরিজিনাল ওয়্যারলেস ইয়ারবাড।',
+                image: 'https://images.unsplash.com/photo-1606220588913-b3aacb4d2f46?auto=format&fit=crop&w=600&q=80'
+            },
+            {
+                id: 'p-2',
+                name: 'Apple Watch Style Ultra Smart Watch',
+                category: 'স্মার্টওয়াচ',
+                price: 1890,
+                oldPrice: 2450,
+                stock: 15,
+                description: 'ব্লুটুথ কলিং, বড় HD ডিসপ্লে, হার্ট রেট ও স্পোর্টস ট্র্যাকিং এবং প্রিমিয়াম ওশেন স্ট্র্যাপ।',
+                image: 'https://images.unsplash.com/photo-1579586337278-3befd40fd17a?auto=format&fit=crop&w=600&q=80'
+            },
+            {
+                id: 'p-3',
+                name: 'Anker 65W GaN Fast Charger',
+                category: 'চার্জার ও ক্যাবল',
+                price: 3490,
+                oldPrice: 4100,
+                stock: 12,
+                description: 'এক সাথে ল্যাপটপ, ট্যাব ও ফোন সুপার-ফাস্ট চার্জ করার জন্য কমপ্যাক্ট GaN টেকনোলজি চার্জার।',
+                image: 'https://images.unsplash.com/photo-1610945415295-d9bbf067e59c?auto=format&fit=crop&w=600&q=80'
+            },
+            {
+                id: 'p-4',
+                name: 'Baseus 20000mAh 22.5W Power Bank',
+                category: 'পাওয়ার ব্যাংক',
+                price: 2290,
+                oldPrice: 2790,
+                stock: 18,
+                description: 'ডিজিটাল LED ডিসপ্লে ও ২২.৫W ফাস্ট চার্জিং সাপোর্টসহ শক্তিশালী ২০,০০০mAh পাওয়ার ব্যাংক।',
+                image: 'https://images.unsplash.com/photo-1609091839311-d5365f9ff1c5?auto=format&fit=crop&w=600&q=80'
+            },
+            {
+                id: 'p-5',
+                name: 'MagSafe Clear Shockproof iPhone Case',
+                category: 'মোবাইল কেস',
+                price: 490,
+                oldPrice: 690,
+                stock: 45,
+                description: 'হলুদ না হওয়া ক্রিস্টাল ক্লিয়ার অ্যান্টি-শক ম্যাগসেফ কেস, ক্যামেরা প্রোটেকশনসহ।',
+                image: 'https://images.unsplash.com/photo-1601784551446-20c9e07cdbdb?auto=format&fit=crop&w=600&q=80'
+            },
+            {
+                id: 'p-6',
+                name: 'UGREEN 100W Braided Type-C Cable',
+                category: 'চার্জার ও ক্যাবল',
+                price: 590,
+                oldPrice: 750,
+                stock: 35,
+                description: 'মজবুত নাইলন ব্রেইডেড ১০০W পিডি ফাস্ট চার্জিং ও হাই-স্পিড ডাটা ট্রান্সফার ক্যাবল (১.৫ মিটার)।',
+                image: 'https://images.unsplash.com/photo-1583863788434-e58a36330cf0?auto=format&fit=crop&w=600&q=80'
+            },
+            {
+                id: 'p-7',
+                name: 'Memo DL05 Mobile Gaming Cooler',
+                category: 'গেমিং গ্যাজেট',
+                price: 890,
+                oldPrice: 1150,
+                stock: 22,
+                description: 'সেমিকন্ডাক্টর কুলিং ফ্যান ও টেম্পারেচার ডিসপ্লেসহ মোবাইল গেমারদের জন্য সেরা কুলার।',
+                image: 'https://images.unsplash.com/photo-1592840496694-26d035b52b48?auto=format&fit=crop&w=600&q=80'
+            },
+            {
+                id: 'p-8',
+                name: 'Boya BY-M1 Pro Wireless Collar Mic',
+                category: 'ট্রাইপড ও মাইক',
+                price: 1190,
+                oldPrice: 1490,
+                stock: 16,
+                description: 'ইউটিউব, ভ্লগিং ও রিলস ভিডিওর জন্য ক্রিস্টাল ক্লিয়ার সাউন্ড ও নয়েজ রিডাকশন মাইক্রোফোন।',
+                image: 'https://images.unsplash.com/photo-1590602847861-f357a9332bbc?auto=format&fit=crop&w=600&q=80'
+            },
+            {
+                id: 'p-9',
+                name: 'Bluetooth Portable Mini Speaker',
+                category: 'ইয়ারবাডস ও হেডফোন',
+                price: 950,
+                oldPrice: 1250,
+                stock: 28,
+                description: 'পাওয়ারফুল ডিপ বাস, RGB লাইট ও দীর্ঘ ব্যাটারি ব্যাকআপসহ পোর্টেবল ব্লুটুথ স্পিকার।',
+                image: 'https://images.unsplash.com/photo-1608043152269-423dbba4e7e1?auto=format&fit=crop&w=600&q=80'
+            },
+            {
+                id: 'p-10',
+                name: '3-in-1 Foldable Magnetic Wireless Charger',
+                category: 'চার্জার ও ক্যাবল',
+                price: 2490,
+                oldPrice: 3100,
+                stock: 14,
+                description: 'আইফোন, অ্যাপল ওয়াচ ও এয়ারপডস একসাথে চার্জ করার জন্য ফোল্ডেবল ম্যাগনেটিক চার্জিং স্টেশন।',
+                image: 'https://images.unsplash.com/photo-1586816879360-004f5b0c51e5?auto=format&fit=crop&w=600&q=80'
+            },
+            {
+                id: 'p-11',
+                name: 'Adjustable Aluminum Desktop Phone Stand',
+                category: 'অ্যাক্সেসরিজ',
+                price: 450,
+                oldPrice: 600,
+                stock: 40,
+                description: 'অনলাইন ক্লাস, ভিডিও কল ও মুভি দেখার জন্য শক্তিশালী অ্যালুমিনিয়াম ফোল্ডেবল ফোন স্ট্যান্ড।',
+                image: 'https://images.unsplash.com/photo-1586953208448-b95a79798f07?auto=format&fit=crop&w=600&q=80'
+            },
+            {
+                id: 'p-12',
+                name: 'Tempered Glass 9D Full Glue Screen Protector',
+                category: 'অ্যাক্সেসরিজ',
+                price: 199,
+                oldPrice: 350,
+                stock: 60,
+                description: 'ফিঙ্গারপ্রিন্ট ও স্ক্র্যাচ রেজিস্ট্যান্ট 9D ফুল গ্লু এজ-টু-এজ প্রিমিয়াম টেম্পার্ড গ্লাস।',
+                image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=600&q=80'
+            }
+        ];
+
+        const DEFAULT_ORDERS = [
+            {
+                orderId: 'HDK-1042',
+                date: '২৪/১২/২০২৬, ১২:৩০ PM',
+                customerName: 'মোঃ তানভীর আহমেদ',
+                customerPhone: '01711223344',
+                customerAddress: 'মিরপুর ১০, ঢাকা',
+                deliveryArea: 'ঢাকার ভেতরে (৳৬০)',
+                items: [{ productId: 'p-1', name: 'Oraimo FreePods 4 TWS Earbuds', price: 2650, qty: 1 }],
+                totalAmount: 2710,
+                status: 'Pending'
+            }
+        ];
+
+        let products = [], banners = [], orders = [], cart = [], wishlist = [];
+        let activeCategory = 'সব পণ্য';
+        let searchQuery = '';
+        let priceFilter = 'ALL';
+        let sortOption = 'newest';
+        let currentSlide = 0;
+        let slideTimer = null;
+        let activeModalProduct = null;
+        let pendingCheckoutItems = [];
+
+        function loadState() {
+            try {
+                products = JSON.parse(localStorage.getItem(KEYS.PRODUCTS)) || DEFAULT_PRODUCTS;
+                banners = JSON.parse(localStorage.getItem(KEYS.BANNERS)) || DEFAULT_BANNERS;
+                orders = JSON.parse(localStorage.getItem(KEYS.ORDERS)) || DEFAULT_ORDERS;
+                cart = JSON.parse(localStorage.getItem(KEYS.CART)) || [];
+                wishlist = JSON.parse(localStorage.getItem(KEYS.WISHLIST)) || [];
+            } catch {
+                products = [...DEFAULT_PRODUCTS];
+                banners = [...DEFAULT_BANNERS];
+                orders = [...DEFAULT_ORDERS];
+                cart = [];
+                wishlist = [];
+            }
+            saveState();
+        }
+
+        function saveState() {
+            localStorage.setItem(KEYS.PRODUCTS, JSON.stringify(products));
+            localStorage.setItem(KEYS.BANNERS, JSON.stringify(banners));
+            localStorage.setItem(KEYS.ORDERS, JSON.stringify(orders));
+            localStorage.setItem(KEYS.CART, JSON.stringify(cart));
+            localStorage.setItem(KEYS.WISHLIST, JSON.stringify(wishlist));
+        }
+
+        let toastTimeout;
+        function showToast(msg) {
+            const el = document.getElementById('toast');
+            document.getElementById('toastText').textContent = msg;
+            el.classList.remove('hidden');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => el.classList.add('hidden'), 2800);
+        }
+
+        // ==================== CATEGORIES ====================
+        function renderTopCategoryNav() {
+            const container = document.getElementById('topCategoryLinks');
+            container.innerHTML = TOP_NAV_CATS.map(cat => {
+                const active = activeCategory === cat;
+                return `<button type="button" data-cat="${cat}" class="top-cat-btn px-3 py-1 rounded-lg transition ${active ? 'bg-amberbrand-500 text-white font-bold' : 'text-gray-100 hover:bg-forest-700 hover:text-amberbrand-400'}">${cat}</button>`;
+            }).join('');
+            container.querySelectorAll('.top-cat-btn').forEach(btn => {
+                btn.onclick = () => {
+                    activeCategory = btn.dataset.cat;
+                    renderAllCategoriesUI();
+                    renderProductGrid();
+                    document.getElementById('catalogSection').scrollIntoView({ behavior: 'smooth' });
+                };
+            });
+        }
+
+        function renderFeaturedCategories() {
+            const track = document.getElementById('featuredCategoriesTrack');
+            track.innerHTML = FEATURED_CATS.map(c => `
+                <button type="button" data-cat="${c.filter}" class="feat-cat-card shrink-0 w-28 sm:w-32 bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-md hover:border-amberbrand-500 p-4 flex flex-col items-center justify-center gap-2.5 transition group">
+                    <div class="w-14 h-14 rounded-2xl ${c.bg} flex items-center justify-center group-hover:scale-110 transition">
+                        ${c.svg}
+                    </div>
+                    <span class="text-xs sm:text-sm font-bold text-gray-800 group-hover:text-forest-900 whitespace-nowrap">${c.label}</span>
+                </button>
+            `).join('');
+            track.querySelectorAll('.feat-cat-card').forEach(btn => {
+                btn.onclick = () => {
+                    activeCategory = btn.dataset.cat;
+                    renderAllCategoriesUI();
+                    renderProductGrid();
+                    document.getElementById('catalogSection').scrollIntoView({ behavior: 'smooth' });
+                };
+            });
+        }
+
+        function renderFilterPills() {
+            const container = document.getElementById('filterCategoryPills');
+            container.innerHTML = TOP_NAV_CATS.map(cat => {
+                const active = activeCategory === cat;
+                return `<button type="button" data-cat="${cat}" class="pill-cat-btn shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${active ? 'bg-forest-900 text-white border-forest-900 shadow-sm' : 'bg-gray-50 text-gray-700 border-gray-200 hover:border-amberbrand-500'}">${cat}</button>`;
+            }).join('');
+            container.querySelectorAll('.pill-cat-btn').forEach(btn => {
+                btn.onclick = () => {
+                    activeCategory = btn.dataset.cat;
+                    renderAllCategoriesUI();
+                    renderProductGrid();
+                };
+            });
+        }
+
+        function renderAllCategoriesUI() {
+            renderTopCategoryNav();
+            renderFilterPills();
+        }
+
+        // ==================== SPLIT BANNERS ====================
+        function renderBanners() {
+            const mainBanners = banners.filter(b => b.type !== 'side');
+            const sideBanners = banners.filter(b => b.type === 'side');
+
+            const mainWrap = document.getElementById('mainBannerSlides');
+            const dotsWrap = document.getElementById('mainBannerDots');
+            mainWrap.innerHTML = '';
+            dotsWrap.innerHTML = '';
+
+            if (mainBanners.length) {
+                if (currentSlide >= mainBanners.length) currentSlide = 0;
+                mainBanners.forEach((b, i) => {
+                    const div = document.createElement('div');
+                    div.className = `absolute inset-0 transition-opacity duration-700 ${i === currentSlide ? 'opacity-100 z-10' : 'opacity-0 z-0'}`;
+                    div.innerHTML = `
+                        <img src="${b.image}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/960x480/072A1C/FBBF24?text=HDK+E-Shop+Gadgets'">
+                        <div class="absolute inset-0 bg-gradient-to-r from-forest-950/92 via-forest-900/70 to-transparent flex items-center">
+                            <div class="px-6 sm:px-10 max-w-xl text-white">
+                                <span class="inline-block bg-amberbrand-500/20 border border-amberbrand-400 text-amberbrand-400 text-[11px] font-bold px-3 py-0.5 rounded-full mb-2.5">HDK E-Shop টেক অফার</span>
+                                <h2 class="text-xl sm:text-3xl md:text-4xl font-extrabold leading-tight mb-2">${b.title}</h2>
+                                <p class="text-xs sm:text-sm text-gray-200 mb-4 line-clamp-2">${b.subtitle}</p>
+                                <a href="#catalogSection" class="inline-flex items-center gap-2 bg-gradient-to-r from-amberbrand-500 to-amberbrand-600 hover:from-amberbrand-600 hover:to-amberbrand-700 text-white text-xs sm:text-sm font-bold px-6 py-2.5 rounded-full shadow-lg transition">
+                                    এখনই অর্ডার করুন <i class="fa-solid fa-arrow-right"></i>
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                    mainWrap.appendChild(div);
+
+                    const dot = document.createElement('button');
+                    dot.type = 'button';
+                    dot.className = `h-2 rounded-full transition-all ${i === currentSlide ? 'w-6 bg-amberbrand-400' : 'w-2 bg-white/60 hover:bg-white'}`;
+                    dot.onclick = () => { currentSlide = i; renderBanners(); };
+                    dotsWrap.appendChild(dot);
+                });
+            }
+
+            const sideWrap = document.getElementById('sideBannerContainer');
+            const sb = sideBanners[0] || DEFAULT_BANNERS[2];
+            sideWrap.innerHTML = `
+                <img src="${sb.image}" class="w-full h-full object-cover" onerror="this.src='https://placehold.co/480x480/0B2E1E/F59E0B?text=Gaming+Combo'">
+                <div class="absolute inset-0 bg-gradient-to-t from-forest-950/95 via-forest-900/50 to-transparent flex flex-col justify-end p-6 text-white text-center">
+                    <span class="inline-block mx-auto bg-amberbrand-500 text-white text-[11px] font-bold px-3 py-0.5 rounded-full mb-2">হট কম্বো অফার</span>
+                    <h3 class="text-xl sm:text-2xl font-extrabold leading-snug">${sb.title}</h3>
+                    <p class="text-xs sm:text-sm text-emerald-100 mt-1 mb-3">${sb.subtitle}</p>
+                    <a href="#catalogSection" class="inline-block mx-auto bg-white text-forest-900 hover:bg-amberbrand-400 text-xs font-extrabold px-5 py-2 rounded-full shadow transition">এখনই দেখুন</a>
+                </div>
+            `;
+        }
+
+        function startSlider() {
+            clearInterval(slideTimer);
+            slideTimer = setInterval(() => {
+                const count = banners.filter(b => b.type !== 'side').length;
+                if (count > 1) { currentSlide = (currentSlide + 1) % count; renderBanners(); }
+            }, 5000);
+        }
+
+        // ==================== PRODUCT GRID (1:1 SQUARE) ====================
+        function renderProductGrid() {
+            const grid = document.getElementById('productGrid');
+            const empty = document.getElementById('noProductsFound');
+            let list = products.filter(p => {
+                const matchCat = activeCategory === 'সব পণ্য' || p.category === activeCategory;
+                const matchQ = !searchQuery || p.name.toLowerCase().includes(searchQuery) || p.category.toLowerCase().includes(searchQuery);
+                let matchP = true;
+                if (priceFilter === '0-500') matchP = p.price < 500;
+                else if (priceFilter === '500-1500') matchP = p.price >= 500 && p.price <= 1500;
+                else if (priceFilter === '1500-3000') matchP = p.price >= 1500 && p.price <= 3000;
+                else if (priceFilter === '3000+') matchP = p.price > 3000;
+                return matchCat && matchQ && matchP;
+            });
+
+            if (sortOption === 'price-asc') list = [...list].sort((a, b) => a.price - b.price);
+            else if (sortOption === 'price-desc') list = [...list].sort((a, b) => b.price - a.price);
+            else list = [...list].reverse();
+
+            document.getElementById('catalogCountBadge').textContent = `${list.length}টি পণ্য`;
+            grid.innerHTML = '';
+
+            if (!list.length) { empty.classList.remove('hidden'); return; }
+            empty.classList.add('hidden');
+
+            list.forEach(p => {
+                const isWish = wishlist.includes(p.id);
+                const disc = p.oldPrice && p.oldPrice > p.price ? Math.round(((p.oldPrice - p.price) / p.oldPrice) * 100) : 0;
+                const card = document.createElement('div');
+                card.className = 'bg-white rounded-2xl border border-gray-200 shadow-sm hover:shadow-xl hover:border-forest-700/40 transition-all duration-300 overflow-hidden flex flex-col group cursor-pointer';
+                card.innerHTML = `
+                    <div class="relative w-full aspect-square bg-gray-100 overflow-hidden">
+                        <img src="${p.image}" alt="${p.name}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" onerror="this.src='https://placehold.co/600x600/0F422D/FBBF24?text=HDK+Gadget'">
+                        ${disc > 0 ? `<span class="absolute top-3 left-3 bg-amberbrand-600 text-white text-[11px] font-bold px-2.5 py-0.5 rounded-full shadow">-${disc}% ছাড়</span>` : ''}
+                        <button type="button" data-id="${p.id}" class="wish-toggle-btn absolute top-3 right-3 w-8 h-8 rounded-full bg-white/95 shadow flex items-center justify-center transition ${isWish ? 'text-rose-500' : 'text-gray-400 hover:text-rose-500'}">
+                            <i class="${isWish ? 'fa-solid' : 'fa-regular'} fa-heart text-sm"></i>
+                        </button>
+                        <span class="absolute bottom-2.5 left-2.5 text-[10px] font-bold px-2 py-0.5 rounded-md ${p.stock > 0 ? 'bg-forest-900/85 text-amberbrand-400' : 'bg-rose-600 text-white'}">
+                            ${p.stock > 0 ? 'ইন স্টক' : 'স্টক আউট'}
+                        </span>
+                    </div>
+                    <div class="p-4 flex flex-col flex-grow">
+                        <span class="text-[11px] font-semibold text-forest-700 mb-1">${p.category}</span>
+                        <h3 class="font-bold text-gray-900 text-sm sm:text-base leading-snug line-clamp-2 mb-1.5 group-hover:text-forest-900">${p.name}</h3>
+                        <div class="flex items-center gap-1 text-amberbrand-500 text-[11px] mb-2">
+                            <i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star"></i><i class="fa-solid fa-star-half-stroke"></i>
+                            <span class="text-gray-400 font-medium ml-1">(4.9)</span>
+                        </div>
+                        <div class="mt-auto pt-2 border-t border-gray-100">
+                            <div class="flex items-baseline gap-2 mb-3">
+                                <span class="text-lg sm:text-xl font-extrabold text-forest-900">৳${p.price}</span>
+                                ${p.oldPrice ? `<span class="text-xs text-gray-400 line-through">৳${p.oldPrice}</span>` : ''}
+                            </div>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" class="card-cart-btn bg-forest-900 hover:bg-forest-700 text-white text-[11px] sm:text-xs font-bold py-2 rounded-xl transition flex items-center justify-center gap-1">
+                                    <i class="fa-solid fa-cart-plus"></i> কার্টে যোগ করুন
+                                </button>
+                                <button type="button" class="card-order-btn bg-amberbrand-500 hover:bg-amberbrand-600 text-white text-[11px] sm:text-xs font-bold py-2 rounded-xl transition">
+                                    সরাসরি অর্ডার
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+                card.addEventListener('click', (e) => {
+                    if (e.target.closest('.wish-toggle-btn')) {
+                        e.stopPropagation();
+                        toggleWishlist(p.id);
+                    } else if (e.target.closest('.card-cart-btn')) {
+                        e.stopPropagation();
+                        addToCart(p, 1);
+                    } else if (e.target.closest('.card-order-btn')) {
+                        e.stopPropagation();
+                        openCheckout([{ productId: p.id, name: p.name, price: p.price, qty: 1, image: p.image }]);
+                    } else {
+                        openProductModal(p);
+                    }
+                });
+                grid.appendChild(card);
+            });
+        }
+
+        // ==================== WISHLIST & CART ====================
+        function toggleWishlist(id) {
+            if (wishlist.includes(id)) {
+                wishlist = wishlist.filter(x => x !== id);
+                showToast('উইশলিস্ট থেকে সরানো হয়েছে');
+            } else {
+                wishlist.push(id);
+                showToast('উইশলিস্টে যোগ করা হয়েছে!');
+            }
+            saveState(); updateCounts(); renderProductGrid();
+        }
+
+        function addToCart(product, qty = 1) {
+            const ex = cart.find(i => i.productId === product.id);
+            if (ex) ex.qty += qty;
+            else cart.push({ productId: product.id, name: product.name, price: product.price, qty, image: product.image });
+            saveState(); updateCounts();
+            showToast(`"${product.name}" কার্টে যোগ হয়েছে!`);
+        }
+
+        function updateCounts() {
+            const totalItems = cart.reduce((s, i) => s + i.qty, 0);
+            const totalPrice = cart.reduce((s, i) => s + i.price * i.qty, 0);
+            document.getElementById('cartCountBadge').textContent = totalItems;
+            document.getElementById('floatCartItemsText').textContent = `${totalItems} টি পণ্য`;
+            document.getElementById('floatCartTotalText').textContent = `৳${totalPrice.toFixed(2)}`;
+            document.getElementById('wishlistCountBadge').textContent = wishlist.length;
+            document.getElementById('navOrderBadge').textContent = orders.length;
+        }
+
+        function renderCartDrawer() {
+            const wrap = document.getElementById('cartItemsContainer');
+            const subEl = document.getElementById('cartSubtotalText');
+            const btn = document.getElementById('cartCheckoutBtn');
+            if (!cart.length) {
+                wrap.innerHTML = `<div class="text-center py-12 text-gray-400"><i class="fa-solid fa-cart-shopping text-4xl mb-2"></i><p class="font-semibold">আপনার কার্ট খালি</p></div>`;
+                subEl.textContent = '৳ 0'; btn.disabled = true; return;
+            }
+            btn.disabled = false;
+            let total = 0;
+            wrap.innerHTML = cart.map((i, idx) => {
+                total += i.price * i.qty;
+                return `
+                    <div class="flex items-center gap-3 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                        <img src="${i.image}" class="w-16 h-16 aspect-square rounded-lg object-cover shrink-0">
+                        <div class="flex-grow min-w-0">
+                            <h4 class="text-sm font-bold text-gray-900 truncate">${i.name}</h4>
+                            <p class="text-xs font-bold text-forest-900">৳${i.price} × ${i.qty} = ৳${i.price * i.qty}</p>
+                            <div class="flex items-center gap-2 mt-1.5">
+                                <button type="button" data-idx="${idx}" class="c-dec w-6 h-6 rounded bg-gray-200 font-bold text-xs">-</button>
+                                <span class="text-xs font-bold">${i.qty}</span>
+                                <button type="button" data-idx="${idx}" class="c-inc w-6 h-6 rounded bg-gray-200 font-bold text-xs">+</button>
+                            </div>
+                        </div>
+                        <button type="button" data-idx="${idx}" class="c-rem text-rose-500 p-2"><i class="fa-solid fa-trash-can"></i></button>
+                    </div>`;
+            }).join('');
+            subEl.textContent = `৳ ${total}`;
+            wrap.querySelectorAll('.c-dec').forEach(b => b.onclick = () => { const i = +b.dataset.idx; if (cart[i].qty > 1) cart[i].qty--; else cart.splice(i, 1); saveState(); updateCounts(); renderCartDrawer(); });
+            wrap.querySelectorAll('.c-inc').forEach(b => b.onclick = () => { cart[+b.dataset.idx].qty++; saveState(); updateCounts(); renderCartDrawer(); });
+            wrap.querySelectorAll('.c-rem').forEach(b => b.onclick = () => { cart.splice(+b.dataset.idx, 1); saveState(); updateCounts(); renderCartDrawer(); });
+        }
+
+        function renderWishlistModal() {
+            const wrap = document.getElementById('wishlistItemsContainer');
+            const items = products.filter(p => wishlist.includes(p.id));
+            if (!items.length) {
+                wrap.innerHTML = `<div class="text-center py-8 text-gray-400"><i class="fa-regular fa-heart text-4xl mb-2"></i><p>কোনো প্রিয় গ্যাজেট যুক্ত করা হয়নি</p></div>`;
+                return;
+            }
+            wrap.innerHTML = items.map(p => `
+                <div class="flex items-center gap-3 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                    <img src="${p.image}" class="w-14 h-14 aspect-square rounded-lg object-cover shrink-0">
+                    <div class="flex-grow min-w-0">
+                        <h4 class="font-bold text-sm truncate">${p.name}</h4>
+                        <p class="text-sm font-extrabold text-forest-900">৳${p.price}</p>
+                    </div>
+                    <button type="button" data-id="${p.id}" class="wl-add bg-amberbrand-500 text-white text-xs font-bold px-3 py-1.5 rounded-lg">কার্টে দিন</button>
+                </div>
+            `).join('');
+            wrap.querySelectorAll('.wl-add').forEach(b => b.onclick = () => {
+                const p = products.find(x => x.id === b.dataset.id);
+                if (p) addToCart(p, 1);
+            });
+        }
+
+        // ==================== PRODUCT MODAL & CHECKOUT ====================
+        function openProductModal(p) {
+            activeModalProduct = p;
+            document.getElementById('modalProdImg').src = p.image;
+            document.getElementById('modalProdCategory').textContent = p.category;
+            document.getElementById('modalProdName').textContent = p.name;
+            document.getElementById('modalProdPrice').textContent = `৳${p.price}`;
+            document.getElementById('modalProdOldPrice').textContent = p.oldPrice ? `৳${p.oldPrice}` : '';
+            document.getElementById('modalProdDesc').textContent = p.description;
+            document.getElementById('modalQtyInput').value = 1;
+            const b = document.getElementById('modalProdStockBadge');
+            b.textContent = p.stock > 0 ? `স্টকে আছে (${p.stock}টি)` : 'স্টক আউট';
+            b.className = `absolute top-4 left-4 text-xs font-bold px-3 py-1 rounded-full shadow ${p.stock > 0 ? 'bg-forest-900 text-amberbrand-400' : 'bg-rose-600 text-white'}`;
+            document.getElementById('productDetailModal').classList.remove('hidden');
+        }
+
+        function openCheckout(items) {
+            pendingCheckoutItems = items;
+            document.getElementById('checkoutItemsList').innerHTML = items.map(i => `<div class="flex justify-between"><span>${i.name} × <b>${i.qty}</b></span><span class="font-bold">৳${i.price * i.qty}</span></div>`).join('');
+            updateCheckoutTotals();
+            document.getElementById('productDetailModal').classList.add('hidden');
+            document.getElementById('cartDrawerModal').classList.add('hidden');
+            document.getElementById('checkoutModal').classList.remove('hidden');
+        }
+
+        function updateCheckoutTotals() {
+            const sub = pendingCheckoutItems.reduce((s, i) => s + i.price * i.qty, 0);
+            const del = parseInt(document.querySelector('input[name="chkDelivery"]:checked').value) || 60;
+            document.getElementById('chkSubtotal').textContent = `৳ ${sub}`;
+            document.getElementById('chkDeliveryCharge').textContent = `৳ ${del}`;
+            document.getElementById('chkGrandTotal').textContent = `৳ ${sub + del}`;
+            document.getElementById('chkLabelInside').className = del === 60 ? 'cursor-pointer border-2 border-forest-900 bg-emerald-50 rounded-xl p-3 flex items-center justify-between' : 'cursor-pointer border-2 border-gray-200 bg-white rounded-xl p-3 flex items-center justify-between';
+            document.getElementById('chkLabelOutside').className = del === 120 ? 'cursor-pointer border-2 border-forest-900 bg-emerald-50 rounded-xl p-3 flex items-center justify-between' : 'cursor-pointer border-2 border-gray-200 bg-white rounded-xl p-3 flex items-center justify-between';
+        }
+
+        // ==================== ADMIN PANEL ====================
+        function renderAdminKPIs() {
+            document.getElementById('kpiTotalOrders').textContent = orders.length;
+            const sales = orders.filter(o => o.status !== 'Cancelled').reduce((s, o) => s + o.totalAmount, 0);
+            document.getElementById('kpiTotalSales').textContent = `৳ ${sales.toLocaleString('en-US')}`;
+            document.getElementById('kpiPendingOrders').textContent = orders.filter(o => o.status === 'Pending').length;
+            document.getElementById('kpiDeliveredOrders').textContent = orders.filter(o => o.status === 'Delivered').length;
+            document.getElementById('adminProductCount').textContent = `${products.length}টি`;
+        }
+
+        function renderAdminOrders() {
+            const tbody = document.getElementById('adminOrdersTableBody');
+            const empty = document.getElementById('adminOrdersEmpty');
+            const q = document.getElementById('adminOrderSearch').value.toLowerCase().trim();
+            const st = document.getElementById('adminOrderStatusFilter').value;
+            const list = orders.filter(o => (st === 'ALL' || o.status === st) && (!q || o.orderId.toLowerCase().includes(q) || o.customerName.toLowerCase().includes(q) || o.customerPhone.includes(q)));
+            if (!list.length) { tbody.innerHTML = ''; empty.classList.remove('hidden'); return; }
+            empty.classList.add('hidden');
+            tbody.innerHTML = list.map(o => `
+                <tr class="hover:bg-gray-50">
+                    <td class="py-3 px-4 font-bold text-forest-900 whitespace-nowrap">${o.orderId}</td>
+                    <td class="py-3 px-4 text-xs text-gray-500 whitespace-nowrap">${o.date}</td>
+                    <td class="py-3 px-4"><div class="font-bold">${o.customerName}</div><div class="text-xs text-gray-500">${o.customerPhone}</div></td>
+                    <td class="py-3 px-4 text-xs">${o.items.map(i => `${i.name} (×${i.qty})`).join('<br>')}</td>
+                    <td class="py-3 px-4 font-extrabold text-forest-900 whitespace-nowrap">৳${o.totalAmount}</td>
+                    <td class="py-3 px-4">
+                        <select data-id="${o.orderId}" class="ord-st-sel text-xs font-bold px-2 py-1 rounded-lg border border-gray-300 bg-white">
+                            <option value="Pending" ${o.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                            <option value="Confirmed" ${o.status === 'Confirmed' ? 'selected' : ''}>Confirmed</option>
+                            <option value="Shipped" ${o.status === 'Shipped' ? 'selected' : ''}>Shipped</option>
+                            <option value="Delivered" ${o.status === 'Delivered' ? 'selected' : ''}>Delivered</option>
+                            <option value="Cancelled" ${o.status === 'Cancelled' ? 'selected' : ''}>Cancelled</option>
+                        </select>
+                    </td>
+                    <td class="py-3 px-4 text-center"><button type="button" data-id="${o.orderId}" class="ord-del text-rose-500 hover:bg-rose-50 p-1.5 rounded-lg"><i class="fa-solid fa-trash"></i></button></td>
+                </tr>`).join('');
+            tbody.querySelectorAll('.ord-st-sel').forEach(s => s.onchange = () => {
+                const o = orders.find(x => x.orderId === s.dataset.id);
+                if (o) { o.status = s.value; saveState(); renderAdminKPIs(); showToast('অর্ডার স্ট্যাটাস আপডেট হয়েছে!'); }
+            });
+            tbody.querySelectorAll('.ord-del').forEach(b => b.onclick = () => {
+                orders = orders.filter(x => x.orderId !== b.dataset.id);
+                saveState(); updateCounts(); renderAdminKPIs(); renderAdminOrders(); showToast('অর্ডার মুছে ফেলা হয়েছে');
+            });
+        }
+
+        function renderAdminProducts() {
+            const list = document.getElementById('adminProductList');
+            list.innerHTML = products.map(p => `
+                <div class="flex items-center gap-3 bg-gray-50 p-3 rounded-xl border border-gray-200">
+                    <img src="${p.image}" class="w-14 h-14 aspect-square rounded-lg object-cover shrink-0">
+                    <div class="flex-grow min-w-0">
+                        <h4 class="font-bold text-sm truncate">${p.name}</h4>
+                        <p class="text-xs text-gray-500">${p.category} • স্টক: ${p.stock}</p>
+                        <p class="text-sm font-extrabold text-forest-900">৳${p.price}</p>
+                    </div>
+                    <div class="flex flex-col gap-1">
+                        <button type="button" data-id="${p.id}" class="adm-edit p-1.5 bg-blue-50 text-blue-600 rounded-lg text-xs"><i class="fa-solid fa-pen"></i></button>
+                        <button type="button" data-id="${p.id}" class="adm-del p-1.5 bg-rose-50 text-rose-600 rounded-lg text-xs"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                </div>`).join('');
+            list.querySelectorAll('.adm-edit').forEach(b => b.onclick = () => {
+                const p = products.find(x => x.id === b.dataset.id);
+                if (!p) return;
+                document.getElementById('editProductId').value = p.id;
+                document.getElementById('prodName').value = p.name;
+                document.getElementById('prodCategory').value = p.category;
+                document.getElementById('prodPrice').value = p.price;
+                document.getElementById('prodOldPrice').value = p.oldPrice || '';
+                document.getElementById('prodStock').value = p.stock;
+                document.getElementById('prodDesc').value = p.description;
+                document.getElementById('prodImageUrl').value = p.image.startsWith('http') ? p.image : '';
+                const prev = document.getElementById('prodImagePreview'); prev.src = p.image; prev.classList.remove('hidden');
+                document.getElementById('productFormTitle').innerHTML = `<i class="fa-solid fa-pen text-blue-600"></i> পণ্য এডিট করুন`;
+                document.getElementById('saveProductBtn').textContent = 'আপডেট করুন';
+                document.getElementById('cancelEditProductBtn').classList.remove('hidden');
+            });
+            list.querySelectorAll('.adm-del').forEach(b => b.onclick = () => {
+                products = products.filter(x => x.id !== b.dataset.id);
+                saveState(); refreshAll(); showToast('পণ্য ডিলিট হয়েছে');
+            });
+        }
+
+        function renderAdminBanners() {
+            const list = document.getElementById('adminBannerList');
+            list.innerHTML = banners.map(b => `
+                <div class="relative rounded-xl overflow-hidden border border-gray-200 h-32">
+                    <img src="${b.image}" class="w-full h-full object-cover">
+                    <div class="absolute inset-0 bg-forest-950/65 p-3 flex items-end justify-between text-white">
+                        <div>
+                            <span class="text-[10px] bg-amberbrand-500 px-2 py-0.5 rounded font-bold uppercase">${b.type === 'side' ? 'সাইড ব্যানার' : 'মেইন স্লাইডার'}</span>
+                            <h4 class="font-bold text-sm mt-1 truncate max-w-[180px]">${b.title}</h4>
+                        </div>
+                        <button type="button" data-id="${b.id}" class="ban-del bg-rose-600 hover:bg-rose-700 px-2.5 py-1 rounded-lg text-xs font-bold">মুছুন</button>
+                    </div>
+                </div>`).join('');
+            list.querySelectorAll('.ban-del').forEach(b => b.onclick = () => {
+                banners = banners.filter(x => x.id !== b.dataset.id);
+                saveState(); renderBanners(); renderAdminBanners(); showToast('ব্যানার মুছে ফেলা হয়েছে');
+            });
+        }
+
+        function readFileBase64(file) {
+            return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = rej; r.readAsDataURL(file); });
+        }
+
+        function refreshAll() {
+            renderAllCategoriesUI();
+            renderFeaturedCategories();
+            renderBanners();
+            renderProductGrid();
+            updateCounts();
+            renderAdminKPIs();
+            renderAdminOrders();
+            renderAdminProducts();
+            renderAdminBanners();
+        }
+
+        // ==================== INIT & EVENTS ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadState();
+            refreshAll();
+            startSlider();
+
+            const onSearch = v => { searchQuery = v.toLowerCase().trim(); renderProductGrid(); };
+            document.getElementById('desktopSearchInput').addEventListener('input', e => onSearch(e.target.value));
+            document.getElementById('mobileSearchInput').addEventListener('input', e => onSearch(e.target.value));
+
+            document.getElementById('priceRangeFilter').onchange = e => { priceFilter = e.target.value; renderProductGrid(); };
+            document.getElementById('sortFilter').onchange = e => { sortOption = e.target.value; renderProductGrid(); };
+            document.getElementById('resetFiltersBtn').onclick = () => {
+                activeCategory = 'সব পণ্য'; priceFilter = 'ALL'; sortOption = 'newest'; searchQuery = '';
+                document.getElementById('priceRangeFilter').value = 'ALL';
+                document.getElementById('sortFilter').value = 'newest';
+                document.getElementById('desktopSearchInput').value = '';
+                document.getElementById('mobileSearchInput').value = '';
+                renderAllCategoriesUI(); renderProductGrid();
+            };
+
+            const track = document.getElementById('featuredCategoriesTrack');
+            document.getElementById('catScrollLeftBtn').onclick = () => track.scrollBy({ left: -260, behavior: 'smooth' });
+            document.getElementById('catScrollRightBtn').onclick = () => track.scrollBy({ left: 260, behavior: 'smooth' });
+
+            document.getElementById('prevBannerBtn').onclick = () => { const c = banners.filter(b => b.type !== 'side').length || 1; currentSlide = (currentSlide - 1 + c) % c; renderBanners(); };
+            document.getElementById('nextBannerBtn').onclick = () => { const c = banners.filter(b => b.type !== 'side').length || 1; currentSlide = (currentSlide + 1) % c; renderBanners(); };
+
+            const sf = document.getElementById('storefrontView');
+            const ap = document.getElementById('adminPanelView');
+            const dNav = document.getElementById('darkCategoryNav');
+            document.getElementById('openAdminBtn').onclick = () => { sf.classList.add('hidden'); dNav.classList.add('hidden'); ap.classList.remove('hidden'); refreshAll(); window.scrollTo(0, 0); };
+            document.getElementById('backToStoreBtn').onclick = () => { ap.classList.add('hidden'); sf.classList.remove('hidden'); dNav.classList.remove('hidden'); window.scrollTo(0, 0); };
+            document.getElementById('brandHomeBtn').onclick = () => { ap.classList.add('hidden'); sf.classList.remove('hidden'); dNav.classList.remove('hidden'); window.scrollTo(0, 0); };
+
+            document.querySelectorAll('.admin-tab-btn').forEach(btn => {
+                btn.onclick = () => {
+                    document.querySelectorAll('.admin-tab-btn').forEach(x => { x.classList.remove('bg-amberbrand-500', 'text-white'); x.classList.add('text-gray-200', 'hover:bg-forest-700'); });
+                    btn.classList.add('bg-amberbrand-500', 'text-white'); btn.classList.remove('text-gray-200', 'hover:bg-forest-700');
+                    document.querySelectorAll('.admin-tab-content').forEach(c => c.classList.add('hidden'));
+                    document.getElementById(btn.dataset.tab).classList.remove('hidden');
+                };
+            });
+
+            const openCart = () => { renderCartDrawer(); document.getElementById('cartDrawerModal').classList.remove('hidden'); };
+            document.getElementById('openCartBtn').onclick = openCart;
+            document.getElementById('floatingCartWidget').onclick = openCart;
+            document.getElementById('closeCartBtn').onclick = () => document.getElementById('cartDrawerModal').classList.add('hidden');
+            document.getElementById('cartCheckoutBtn').onclick = () => { if (cart.length) openCheckout([...cart]); };
+
+            document.getElementById('openWishlistBtn').onclick = () => { renderWishlistModal(); document.getElementById('wishlistModal').classList.remove('hidden'); };
+            document.getElementById('closeWishlistBtn').onclick = () => document.getElementById('wishlistModal').classList.add('hidden');
+
+            document.getElementById('openTrackOrderBtn').onclick = () => { document.getElementById('trackOrderResult').innerHTML = ''; document.getElementById('trackOrderModal').classList.remove('hidden'); };
+            document.getElementById('closeTrackOrderBtn').onclick = () => document.getElementById('trackOrderModal').classList.add('hidden');
+            document.getElementById('doTrackOrderBtn').onclick = () => {
+                const q = document.getElementById('trackOrderInput').value.trim().toLowerCase();
+                const res = document.getElementById('trackOrderResult');
+                const found = orders.filter(o => o.orderId.toLowerCase() === q || o.customerPhone.includes(q));
+                if (!q || !found.length) { res.innerHTML = `<p class="text-sm text-rose-600 font-semibold">দুঃখিত, এই আইডি বা নম্বরে কোনো অর্ডার পাওয়া যায়নি।</p>`; return; }
+                res.innerHTML = found.map(o => `
+                    <div class="bg-gray-50 border border-gray-200 rounded-xl p-3 text-sm">
+                        <div class="flex justify-between font-bold text-forest-900"><span>${o.orderId}</span><span class="bg-amber-100 text-amberbrand-700 px-2 py-0.5 rounded-full text-xs">${o.status}</span></div>
+                        <p class="text-xs text-gray-600 mt-1">মোট বিল: <b>৳${o.totalAmount}</b> • ${o.date}</p>
+                    </div>`).join('');
+            };
+
+            document.getElementById('closeProductModalBtn').onclick = () => document.getElementById('productDetailModal').classList.add('hidden');
+            document.getElementById('modalQtyMinus').onclick = () => { const i = document.getElementById('modalQtyInput'); if (+i.value > 1) i.value = +i.value - 1; };
+            document.getElementById('modalQtyPlus').onclick = () => { const i = document.getElementById('modalQtyInput'); i.value = +i.value + 1; };
+            document.getElementById('modalAddToCartBtn').onclick = () => { if (activeModalProduct) { addToCart(activeModalProduct, +document.getElementById('modalQtyInput').value || 1); document.getElementById('productDetailModal').classList.add('hidden'); } };
+            document.getElementById('modalOrderNowBtn').onclick = () => {
+                if (!activeModalProduct) return;
+                const qty = +document.getElementById('modalQtyInput').value || 1;
+                openCheckout([{ productId: activeModalProduct.id, name: activeModalProduct.name, price: activeModalProduct.price, qty, image: activeModalProduct.image }]);
+            };
+
+            document.getElementById('closeCheckoutBtn').onclick = () => document.getElementById('checkoutModal').classList.add('hidden');
+            document.querySelectorAll('input[name="chkDelivery"]').forEach(r => r.onchange = updateCheckoutTotals);
+            document.getElementById('checkoutForm').onsubmit = e => {
+                e.preventDefault();
+                const del = parseInt(document.querySelector('input[name="chkDelivery"]:checked').value) || 60;
+                const sub = pendingCheckoutItems.reduce((s, i) => s + i.price * i.qty, 0);
+                const newId = `HDK-${1042 + orders.length}`;
+                orders.unshift({
+                    orderId: newId,
+                    date: new Date().toLocaleString('bn-BD'),
+                    customerName: document.getElementById('chkName').value.trim(),
+                    customerPhone: document.getElementById('chkPhone').value.trim(),
+                    customerAddress: document.getElementById('chkAddress').value.trim(),
+                    deliveryArea: del === 60 ? 'ঢাকার ভেতরে (৳৬০)' : 'ঢাকার বাইরে (৳১২০)',
+                    items: [...pendingCheckoutItems],
+                    totalAmount: sub + del,
+                    status: 'Pending'
+                });
+                if (pendingCheckoutItems.length === cart.length) { cart = []; }
+                saveState(); refreshAll();
+                document.getElementById('checkoutModal').classList.add('hidden');
+                document.getElementById('checkoutForm').reset();
+                document.getElementById('successOrderIdText').textContent = newId;
+                document.getElementById('orderSuccessModal').classList.remove('hidden');
+            };
+            document.getElementById('closeSuccessBtn').onclick = () => document.getElementById('orderSuccessModal').classList.add('hidden');
+
+            document.getElementById('adminOrderSearch').oninput = renderAdminOrders;
+            document.getElementById('adminOrderStatusFilter').onchange = renderAdminOrders;
+
+            let uploadedProdImg = '';
+            document.getElementById('prodImageFile').onchange = async e => {
+                const file = e.target.files[0];
+                if (file) { uploadedProdImg = await readFileBase64(file); const p = document.getElementById('prodImagePreview'); p.src = uploadedProdImg; p.classList.remove('hidden'); }
+            };
+            document.getElementById('cancelEditProductBtn').onclick = () => {
+                document.getElementById('adminProductForm').reset();
+                document.getElementById('editProductId').value = '';
+                document.getElementById('prodImagePreview').classList.add('hidden');
+                document.getElementById('productFormTitle').innerHTML = `<i class="fa-solid fa-circle-plus text-amberbrand-600"></i> নতুন গ্যাজেট যোগ করুন`;
+                document.getElementById('saveProductBtn').textContent = 'পণ্য সেভ করুন';
+                document.getElementById('cancelEditProductBtn').classList.add('hidden');
+                uploadedProdImg = '';
+            };
+            document.getElementById('adminProductForm').onsubmit = e => {
+                e.preventDefault();
+                const editId = document.getElementById('editProductId').value;
+                const urlImg = document.getElementById('prodImageUrl').value.trim();
+                const existing = editId ? products.find(x => x.id === editId) : null;
+                const img = uploadedProdImg || urlImg || (existing ? existing.image : 'https://placehold.co/600x600/0F422D/FBBF24?text=HDK+Gadget');
+                const data = {
+                    id: editId || 'p-' + Date.now(),
+                    name: document.getElementById('prodName').value.trim(),
+                    category: document.getElementById('prodCategory').value,
+                    price: parseFloat(document.getElementById('prodPrice').value),
+                    oldPrice: parseFloat(document.getElementById('prodOldPrice').value) || 0,
+                    stock: parseInt(document.getElementById('prodStock').value) || 0,
+                    description: document.getElementById('prodDesc').value.trim(),
+                    image: img
+                };
+                if (editId) { const idx = products.findIndex(x => x.id === editId); if (idx > -1) products[idx] = data; }
+                else products.push(data);
+                saveState(); refreshAll();
+                document.getElementById('cancelEditProductBtn').click();
+                showToast('পণ্য সফলভাবে সেভ হয়েছে!');
+            };
+
+            let uploadedBanImg = '';
+            document.getElementById('bannerImageFile').onchange = async e => {
+                const file = e.target.files[0];
+                if (file) { uploadedBanImg = await readFileBase64(file); const p = document.getElementById('bannerImagePreview'); p.src = uploadedBanImg; p.classList.remove('hidden'); }
+            };
+            document.getElementById('adminBannerForm').onsubmit = e => {
+                e.preventDefault();
+                const urlImg = document.getElementById('bannerImageUrl').value.trim();
+                const img = uploadedBanImg || urlImg || 'https://placehold.co/960x480/072A1C/F59E0B?text=HDK+E-Shop';
+                banners.unshift({
+                    id: 'b-' + Date.now(),
+                    type: document.getElementById('bannerType').value,
+                    title: document.getElementById('bannerTitle').value.trim(),
+                    subtitle: document.getElementById('bannerSubtitle').value.trim(),
+                    image: img
+                });
+                saveState(); renderBanners(); renderAdminBanners();
+                document.getElementById('adminBannerForm').reset();
+                document.getElementById('bannerImagePreview').classList.add('hidden');
+                uploadedBanImg = '';
+                showToast('নতুন ব্যানার যুক্ত হয়েছে!');
+            };
+        });
+    </script>
+</body>
+</html>

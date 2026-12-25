@@ -1,0 +1,281 @@
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  createUserWithEmailAndPassword,
+  onAuthStateChanged,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signOut as firebaseSignOut,
+  updateProfile,
+  type User,
+} from 'firebase/auth';
+import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { auth, db, isFirebaseConfigured, requireFirebase } from '../lib/firebase';
+import type { UserProfile } from '../types';
+
+interface AuthContextValue {
+  user: User | null;
+  profile: UserProfile | null;
+  loading: boolean;
+  isAdmin: boolean;
+  isConfigured: boolean;
+  signInWithEmail: (email: string, password: string) => Promise<UserProfile>;
+  signUpWithEmail: (
+    name: string,
+    email: string,
+    password: string,
+    phone?: string,
+  ) => Promise<UserProfile>;
+  signInWithGoogle: () => Promise<UserProfile>;
+  signInAdmin: (email: string, password: string) => Promise<UserProfile>;
+  signOut: () => Promise<void>;
+  refreshProfile: () => Promise<void>;
+  updateContactDetails: (name: string, phone: string, address: string) => Promise<void>;
+}
+
+const AuthContext = createContext<AuthContextValue | null>(null);
+
+function normalizeAuthError(error: unknown): Error {
+  if (error instanceof Error) {
+    const msg = error.message;
+    if (msg.includes('auth/invalid-credential') || msg.includes('auth/wrong-password')) {
+      return new Error('ইমেইল অথবা পাসওয়ার্ড সঠিক নয়।');
+    }
+    if (msg.includes('auth/user-not-found')) {
+      return new Error('এই ইমেইলে কোনো অ্যাকাউন্ট পাওয়া যায়নি।');
+    }
+    if (msg.includes('auth/email-already-in-use')) {
+      return new Error('এই ইমেইল দিয়ে ইতিমধ্যেই একটি অ্যাকাউন্ট খোলা হয়েছে।');
+    }
+    if (msg.includes('auth/weak-password')) {
+      return new Error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+    }
+    if (msg.includes('auth/popup-closed-by-user')) {
+      return new Error('Google লগইন বাতিল করা হয়েছে।');
+    }
+    if (msg.includes('auth/unauthorized-domain')) {
+      return new Error('এই ডোমেইনটি Firebase Authorized Domains-এ যুক্ত করা হয়নি।');
+    }
+    return error;
+  }
+  return new Error('লগইন করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
+}
+
+async function ensureUserProfile(
+  firebaseUser: User,
+  overrides?: { name?: string; phone?: string },
+): Promise<UserProfile> {
+  const { db: firestore } = requireFirebase();
+  const userRef = doc(firestore, 'users', firebaseUser.uid);
+  const snap = await getDoc(userRef);
+
+  if (snap.exists()) {
+    return snap.data() as UserProfile;
+  }
+
+  const newProfile: UserProfile = {
+    uid: firebaseUser.uid,
+    name: overrides?.name?.trim() || firebaseUser.displayName || 'Customer',
+    email: (firebaseUser.email || '').trim().toLowerCase(),
+    role: 'customer',
+    phone: overrides?.phone?.trim() || '',
+    address: '',
+    cart: [],
+    wishlist: [],
+    createdAt: new Date().toISOString(),
+  };
+
+  await setDoc(userRef, {
+    ...newProfile,
+    createdAt: serverTimestamp(),
+  });
+
+  return newProfile;
+}
+
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const [user, setUser] = useState<User | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
+
+  const loadProfile = useCallback(async (firebaseUser: User): Promise<UserProfile | null> => {
+    try {
+      const loaded = await ensureUserProfile(firebaseUser);
+      setProfile(loaded);
+      return loaded;
+    } catch {
+      setProfile(null);
+      return null;
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isFirebaseConfigured || !auth) {
+      setLoading(false);
+      return;
+    }
+
+    const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
+      setUser(nextUser);
+      if (nextUser) {
+        await loadProfile(nextUser);
+      } else {
+        setProfile(null);
+      }
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [loadProfile]);
+
+  const signInWithEmail = useCallback(
+    async (email: string, password: string): Promise<UserProfile> => {
+      try {
+        const { auth: firebaseAuth } = requireFirebase();
+        const credential = await signInWithEmailAndPassword(
+          firebaseAuth,
+          email.trim().toLowerCase(),
+          password,
+        );
+        const loaded = await ensureUserProfile(credential.user);
+        setUser(credential.user);
+        setProfile(loaded);
+        return loaded;
+      } catch (err) {
+        throw normalizeAuthError(err);
+      }
+    },
+    [],
+  );
+
+  const signUpWithEmail = useCallback(
+    async (
+      name: string,
+      email: string,
+      password: string,
+      phone?: string,
+    ): Promise<UserProfile> => {
+      try {
+        const { auth: firebaseAuth } = requireFirebase();
+        const credential = await createUserWithEmailAndPassword(
+          firebaseAuth,
+          email.trim().toLowerCase(),
+          password,
+        );
+        if (name.trim()) {
+          await updateProfile(credential.user, { displayName: name.trim() });
+        }
+        const loaded = await ensureUserProfile(credential.user, { name, phone });
+        setUser(credential.user);
+        setProfile(loaded);
+        return loaded;
+      } catch (err) {
+        throw normalizeAuthError(err);
+      }
+    },
+    [],
+  );
+
+  const signInWithGoogle = useCallback(async (): Promise<UserProfile> => {
+    try {
+      const { auth: firebaseAuth, googleProvider: provider } = requireFirebase();
+      const credential = await signInWithPopup(firebaseAuth, provider);
+      const loaded = await ensureUserProfile(credential.user);
+      setUser(credential.user);
+      setProfile(loaded);
+      return loaded;
+    } catch (err) {
+      throw normalizeAuthError(err);
+    }
+  }, []);
+
+  const signInAdmin = useCallback(
+    async (email: string, password: string): Promise<UserProfile> => {
+      try {
+        const { auth: firebaseAuth } = requireFirebase();
+        const credential = await signInWithEmailAndPassword(
+          firebaseAuth,
+          email.trim().toLowerCase(),
+          password,
+        );
+        const loaded = await ensureUserProfile(credential.user);
+        if (loaded.role !== 'admin') {
+          await firebaseSignOut(firebaseAuth);
+          setUser(null);
+          setProfile(null);
+          throw new Error(
+            'এই অ্যাকাউন্টটির অ্যাডমিন অ্যাক্সেস নেই। শুধুমাত্র অনুমোদিত অ্যাডমিন লগইন করতে পারবেন।',
+          );
+        }
+        setUser(credential.user);
+        setProfile(loaded);
+        return loaded;
+      } catch (err) {
+        throw normalizeAuthError(err);
+      }
+    },
+    [],
+  );
+
+  const signOut = useCallback(async (): Promise<void> => {
+    if (!auth) return;
+    await firebaseSignOut(auth);
+    setUser(null);
+    setProfile(null);
+  }, []);
+
+  const refreshProfile = useCallback(async (): Promise<void> => {
+    if (!user || !db) return;
+    const snap = await getDoc(doc(db, 'users', user.uid));
+    if (snap.exists()) {
+      setProfile(snap.data() as UserProfile);
+    }
+  }, [user]);
+
+  const updateContactDetails = useCallback(
+    async (name: string, phone: string, address: string): Promise<void> => {
+      if (!user || !db) return;
+      const updates = {
+        name: name.trim(),
+        phone: phone.trim(),
+        address: address.trim(),
+      };
+      await updateDoc(doc(db, 'users', user.uid), updates);
+      setProfile((prev) => (prev ? { ...prev, ...updates } : prev));
+    },
+    [user],
+  );
+
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        profile,
+        loading,
+        isAdmin: profile?.role === 'admin',
+        isConfigured: isFirebaseConfigured,
+        signInWithEmail,
+        signUpWithEmail,
+        signInWithGoogle,
+        signInAdmin,
+        signOut,
+        refreshProfile,
+        updateContactDetails,
+      }}
+    >
+      {children}
+    </AuthContext.Provider>
+  );
+}
+
+export function useAuth(): AuthContextValue {
+  const ctx = useContext(AuthContext);
+  if (!ctx) throw new Error('useAuth must be used within AuthProvider');
+  return ctx;
+}
