@@ -248,7 +248,7 @@ export function ManageProducts() {
 
           <div>
             <label htmlFor="prod-price" className="block text-xs font-bold text-gray-700 mb-1">
-              বিক্রয় মূল্য (৳) *
+              অফার মূল্য (৳) *
             </label>
             <input
               id="prod-price"
@@ -268,7 +268,7 @@ export function ManageProducts() {
                 htmlFor="prod-old-price"
                 className="block text-xs font-bold text-gray-700 mb-1"
               >
-                আগের দাম (৳)
+                অফার মূল্য (৳)
               </label>
               <input
                 id="prod-old-price"
