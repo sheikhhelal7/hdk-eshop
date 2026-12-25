@@ -7,6 +7,7 @@
         "supportEmail": "shefat2002@gmail.com",
         "authorizedRedirectUris": [
           "https://hdk-eshop.firebaseapp.com/__/auth/handler",
+          "https://hdk-eshop.vercel.app",
           "http://localhost"
         ]
       }
