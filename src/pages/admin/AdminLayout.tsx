@@ -5,7 +5,6 @@ import {
   ClipboardList,
   Clock,
   FolderTree,
-  Gauge,
   Images,
   LogOut,
   ShieldCheck,
@@ -88,8 +87,12 @@ export function AdminLayout() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <header className="bg-gradient-to-r from-forest-900 via-forest-800 to-forest-700 text-white rounded-2xl p-5 sm:p-6 shadow-xl flex flex-wrap items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-2xl bg-amberbrand-500 text-white flex items-center justify-center shadow-md shrink-0">
-              <Gauge className="w-6 h-6" aria-hidden="true" />
+            <div className="w-12 h-12 rounded-2xl bg-white flex items-center justify-center overflow-hidden shadow-md shrink-0">
+              <img
+                src="/assets/logo.jpeg"
+                alt="HDK E-Shop"
+                className="w-full h-full object-contain scale-[1.75]"
+              />
             </div>
             <div>
               <h1 className="text-xl sm:text-2xl font-bold">

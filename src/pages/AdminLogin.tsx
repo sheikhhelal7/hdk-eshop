@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom';
-import { AlertCircle, ArrowLeft, Loader2, ShieldCheck } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Loader2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
 
@@ -51,8 +51,12 @@ export function AdminLogin() {
     <div className="min-h-screen bg-gradient-to-br from-forest-950 via-forest-900 to-forest-800 flex items-center justify-center p-4">
       <div className="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden">
         <div className="bg-forest-900 text-white px-6 py-7 text-center border-b-4 border-amberbrand-500">
-          <div className="w-14 h-14 rounded-2xl bg-amberbrand-500 text-white flex items-center justify-center mx-auto mb-3 shadow-lg">
-            <ShieldCheck className="w-7 h-7" aria-hidden="true" />
+          <div className="w-16 h-16 rounded-2xl bg-white flex items-center justify-center overflow-hidden mx-auto mb-3 shadow-lg">
+            <img
+              src="/assets/logo.jpeg"
+              alt="HDK E-Shop"
+              className="w-full h-full object-contain scale-[1.75]"
+            />
           </div>
           <h1 className="text-2xl font-bold">অ্যাডমিন পোর্টাল</h1>
           <p className="text-xs text-emerald-200 mt-1">

@@ -64,17 +64,12 @@ export function Header({
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex items-center justify-between gap-3 sm:gap-6 h-16 sm:h-20">
           <Link to="/" className="flex items-center gap-2.5 shrink-0 text-left group">
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-gradient-to-br from-forest-900 to-forest-700 flex items-center justify-center shadow-md shadow-forest-900/20 group-hover:scale-105 transition-transform">
-              <svg
-                className="w-6 h-6"
-                viewBox="0 0 24 24"
-                fill="none"
-                xmlns="http://www.w3.org/2000/svg"
-                aria-hidden="true"
-              >
-                <rect x="6" y="2" width="12" height="20" rx="3" stroke="#F59E0B" strokeWidth="2" />
-                <path d="M12 6L9 12H12L11 16L15 10H12L12 6Z" fill="#FBBF24" />
-              </svg>
+            <div className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl bg-white border border-gray-200 flex items-center justify-center overflow-hidden shadow-sm shrink-0 group-hover:scale-105 transition-transform">
+              <img
+                src="/assets/logo.jpeg"
+                alt="HDK E-Shop"
+                className="w-full h-full object-contain scale-[1.75]"
+              />
             </div>
             <div className="leading-none">
               <span className="block text-xl sm:text-2xl font-extrabold text-forest-900 tracking-tight">
