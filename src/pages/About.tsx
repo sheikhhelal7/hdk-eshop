@@ -91,8 +91,8 @@ export function About() {
 
         <section className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
           <article className="bg-white rounded-2xl sm:rounded-3xl border border-gray-200 p-5 sm:p-7 shadow-sm flex flex-col gap-4">
-            <div className="flex items-center gap-4 pb-4 border-b border-gray-100">
-              <div className="w-20 h-20 rounded-2xl overflow-hidden border-2 border-forest-900 shadow-md bg-gray-100 shrink-0">
+            <div className="flex flex-col items-center text-center gap-3 pb-5 border-b border-gray-100">
+              <div className="w-44 h-44 sm:w-52 sm:h-52 rounded-3xl overflow-hidden border-4 border-forest-900 shadow-lg bg-gray-100 shrink-0">
                 <img
                   src="/assets/helal.jpg"
                   alt="Sheikh Helal"
@@ -100,11 +100,11 @@ export function About() {
                 />
               </div>
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-amberbrand-600 inline-flex items-center gap-1">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-amberbrand-600 inline-flex items-center justify-center gap-1">
                   <Store className="w-3.5 h-3.5 text-forest-800" aria-hidden="true" />
                   Owner (প্রতিষ্ঠাতা ও স্বত্বাধিকারী)
                 </p>
-                <h2 className="text-xl font-extrabold text-forest-900">
+                <h2 className="text-2xl font-extrabold text-forest-900 mt-0.5">
                   Sheikh Helal
                 </h2>
               </div>
@@ -166,8 +166,8 @@ export function About() {
           </article>
 
           <article className="bg-white rounded-2xl sm:rounded-3xl border border-gray-200 p-5 sm:p-7 shadow-sm flex flex-col gap-4">
-            <div className="flex items-center gap-4 pb-4 border-b border-gray-100">
-              <div className="w-20 h-20 rounded-2xl overflow-hidden border-2 border-amberbrand-500 shadow-md bg-gray-100 shrink-0">
+            <div className="flex flex-col items-center text-center gap-3 pb-5 border-b border-gray-100">
+              <div className="w-44 h-44 sm:w-52 sm:h-52 rounded-3xl overflow-hidden border-4 border-amberbrand-500 shadow-lg bg-gray-100 shrink-0">
                 <img
                   src="/assets/shefat.jpg"
                   alt="Md Shefat Al Mahmud"
@@ -175,11 +175,11 @@ export function About() {
                 />
               </div>
               <div>
-                <p className="text-[11px] font-bold uppercase tracking-wider text-forest-700 inline-flex items-center gap-1">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-forest-700 inline-flex items-center justify-center gap-1">
                   <Code2 className="w-3.5 h-3.5 text-amberbrand-600" aria-hidden="true" />
                   Developed By (ডেভেলপার)
                 </p>
-                <h2 className="text-xl font-extrabold text-forest-900">
+                <h2 className="text-2xl font-extrabold text-forest-900 mt-0.5">
                   Md Shefat Al Mahmud
                 </h2>
               </div>
