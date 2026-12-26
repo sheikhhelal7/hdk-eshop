@@ -12,6 +12,7 @@ import {
   Smartphone,
   Store,
   UserCog,
+  Users,
   Wallet,
 } from 'lucide-react';
 import { useAuth } from '../../context/AuthContext';
@@ -32,6 +33,7 @@ const NAV_ITEMS = [
   { to: '/admin/products', label: 'পণ্য ম্যানেজমেন্ট', icon: Smartphone, end: false },
   { to: '/admin/categories', label: 'ক্যাটাগরি', icon: FolderTree, end: false },
   { to: '/admin/banners', label: 'ব্যানার', icon: Images, end: false },
+  { to: '/admin/users', label: 'ইউজার তালিকা', icon: Users, end: false },
   { to: '/admin/admins', label: 'অ্যাডমিন', icon: ShieldCheck, end: false },
   { to: '/admin/settings', label: 'প্রোফাইল ও পাসওয়ার্ড', icon: UserCog, end: false },
 ];

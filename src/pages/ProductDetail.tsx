@@ -916,7 +916,10 @@ export function ProductDetail() {
                   ) : (
                     <div className="space-y-3">
                       {reviews.map((rev) => {
-                        const canDelete = isAdmin || (user && rev.userId === user.uid);
+                        const isDummyReview = rev.id.startsWith('dummy-rev-');
+                        const canDelete =
+                          !isDummyReview &&
+                          (isAdmin || (user && rev.userId === user.uid));
                         return (
                           <article
                             key={rev.id}

@@ -204,9 +204,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     );
   }, []);
 
+  const formatBanMessage = (target: UserProfile): string =>
+    target.banReason
+      ? `আপনার অ্যাকাউন্টটি স্থগিত (ব্যান) করা হয়েছে। কারণ: ${target.banReason}`
+      : 'আপনার অ্যাকাউন্টটি অ্যাডমিন কর্তৃক স্থগিত (ব্যান) করা হয়েছে।';
+
   const loadProfile = useCallback(async (firebaseUser: User): Promise<UserProfile | null> => {
     try {
       const loaded = await ensureUserProfile(firebaseUser);
+      if (loaded.banned) {
+        if (auth) await firebaseSignOut(auth);
+        setUser(null);
+        setHasPasswordProvider(false);
+        setProfile(null);
+        setAuthError(formatBanMessage(loaded));
+        return null;
+      }
       setProfile(loaded);
       setAuthError('');
       return loaded;
@@ -286,6 +299,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           password,
         );
         const loaded = await ensureUserProfile(credential.user);
+        if (loaded.banned) {
+          await firebaseSignOut(firebaseAuth);
+          setUser(null);
+          setHasPasswordProvider(false);
+          setProfile(null);
+          throw new Error(formatBanMessage(loaded));
+        }
         setUser(credential.user);
         syncPasswordProvider(credential.user);
         setProfile(loaded);
@@ -336,6 +356,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       try {
         const credential = await signInWithPopup(firebaseAuth, provider);
         const loaded = await ensureUserProfile(credential.user);
+        if (loaded.banned) {
+          await firebaseSignOut(firebaseAuth);
+          setUser(null);
+          setHasPasswordProvider(false);
+          setProfile(null);
+          throw new Error(formatBanMessage(loaded));
+        }
         setUser(credential.user);
         syncPasswordProvider(credential.user);
         setProfile(loaded);

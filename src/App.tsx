@@ -17,6 +17,7 @@ import { ManageProducts } from './pages/admin/ManageProducts';
 import { ManageCategories } from './pages/admin/ManageCategories';
 import { ManageBanners } from './pages/admin/ManageBanners';
 import { ManageAdmins } from './pages/admin/ManageAdmins';
+import { ManageUsers } from './pages/admin/ManageUsers';
 import { AdminProfile } from './pages/admin/AdminProfile';
 
 export function App() {
@@ -59,6 +60,7 @@ export function App() {
                   <Route path="products" element={<ManageProducts />} />
                   <Route path="categories" element={<ManageCategories />} />
                   <Route path="banners" element={<ManageBanners />} />
+                  <Route path="users" element={<ManageUsers />} />
                   <Route path="admins" element={<ManageAdmins />} />
                   <Route path="settings" element={<AdminProfile />} />
                 </Route>

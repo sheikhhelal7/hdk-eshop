@@ -54,6 +54,8 @@ export interface UserProfile {
   billingAddress?: CustomerAddress;
   billingSameAsHome?: boolean;
   defaultDeliveryArea?: DeliveryArea;
+  banned?: boolean;
+  banReason?: string;
   cart?: CartItem[];
   wishlist?: WishlistItem[];
   createdAt?: Timestamp | Date | string;

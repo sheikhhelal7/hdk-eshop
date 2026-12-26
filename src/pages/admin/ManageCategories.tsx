@@ -160,7 +160,7 @@ export function ManageCategories() {
     setSeeding(true);
     try {
       await seedInitialCategories();
-      showToast('৮টি নমুনা ক্যাটাগরি Firestore-এ যুক্ত হয়েছে!');
+      showToast('নমুনা ক্যাটাগরিসমূহ Firestore-এ যুক্ত হয়েছে!');
       await loadCategories();
     } catch (err) {
       showToast(

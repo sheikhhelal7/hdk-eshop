@@ -451,7 +451,7 @@ export function ManageProducts() {
     setSeeding(true);
     try {
       await seedInitialProducts();
-      showToast('১২টি নমুনা গ্যাজেট Firestore-এ যুক্ত হয়েছে!');
+      showToast('নমুনা পণ্যসমূহ Firestore-এ যুক্ত হয়েছে!');
       await loadData();
     } catch (err) {
       showToast(

@@ -10,6 +10,8 @@ rules_version = '2';
 //   - name: string (required, 1..120 chars)
 //   - email: string (required, valid email, immutable for owner, <= 180 chars)
 //   - role: "customer" | "admin" (required, immutable for owner; admins can update OTHER users only)
+//   - banned: bool (optional, immutable for owner; admins can update OTHER users only)
+//   - banReason: string (optional, 0..300 chars, immutable for owner; admins can update OTHER users only)
 //   - phone: string (required, 0..30 chars)
 //   - altPhone: string (optional, 0..30 chars)
 //   - address: string (required, 0..400 chars)
@@ -156,6 +158,8 @@ service cloud.firestore {
           'name',
           'email',
           'role',
+          'banned',
+          'banReason',
           'phone',
           'altPhone',
           'address',
@@ -173,6 +177,8 @@ service cloud.firestore {
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
         && isValidEmail(data.email)
         && isValidRole(data.role)
+        && (!('banned' in data) || data.banned is bool)
+        && (!('banReason' in data) || (data.banReason is string && data.banReason.size() <= 300))
         && data.phone is string && data.phone.size() <= 30
         && (!('altPhone' in data) || (data.altPhone is string && data.altPhone.size() <= 30))
         && data.address is string && data.address.size() <= 400
@@ -331,24 +337,27 @@ service cloud.firestore {
       allow delete: if isAdmin();
     }
 
-    // Users: strict owner-only PII access; admins can read all and update OTHER users' roles only
+    // Users: strict owner-only PII access; admins can read all, manage role/ban on OTHER users, and delete OTHER user docs
     match /users/{userId} {
       allow read: if isOwner(userId) || isAdmin();
       allow create: if isOwner(userId)
         && isValidUser(request.resource.data, userId)
         && request.resource.data.role == 'customer'
+        && (!('banned' in request.resource.data) || request.resource.data.banned == false)
         && request.resource.data.createdAt == request.time;
       allow update: if (
           isOwner(userId)
           && isValidUser(request.resource.data, userId)
-          && areImmutableFieldsUnchanged(['uid', 'email', 'role', 'createdAt'])
+          && areImmutableFieldsUnchanged(['uid', 'email', 'role', 'banned', 'banReason', 'createdAt'])
         ) || (
           isAdmin()
           && userId != request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'banned', 'banReason'])
           && isValidRole(request.resource.data.role)
+          && (!('banned' in request.resource.data) || request.resource.data.banned is bool)
+          && (!('banReason' in request.resource.data) || (request.resource.data.banReason is string && request.resource.data.banReason.size() <= 300))
         );
-      allow delete: if false;
+      allow delete: if isAdmin() && userId != request.auth.uid;
     }
 
     // Orders: customers create Pending orders for themselves and read their own; admins manage all
@@ -358,7 +367,8 @@ service cloud.firestore {
         && isValidOrder(request.resource.data)
         && request.resource.data.userId == request.auth.uid
         && request.resource.data.status == 'Pending'
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && (!exists(/databases/$(database)/documents/users/$(request.auth.uid)) || !('banned' in get(/databases/$(database)/documents/users/$(request.auth.uid)).data) || get(/databases/$(database)/documents/users/$(request.auth.uid)).data.banned != true);
       allow update: if isAdmin()
         && isValidOrder(request.resource.data)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'statusHistory', 'courierNote']);

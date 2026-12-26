@@ -13,10 +13,12 @@ import {
   where,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured, requireFirebase } from './firebase';
+import { ENABLE_DUMMY_DATA } from '../config/dummyData';
 import {
   FALLBACK_BANNERS,
   FALLBACK_CATEGORIES,
   FALLBACK_PRODUCTS,
+  FALLBACK_REVIEWS,
   SEED_BANNERS,
   SEED_CATEGORIES,
   SEED_PRODUCTS,
@@ -43,7 +45,9 @@ export interface CatalogData {
 }
 
 export async function fetchCategories(): Promise<Category[]> {
-  if (!isFirebaseConfigured || !db) return FALLBACK_CATEGORIES;
+  if (!isFirebaseConfigured || !db) {
+    return ENABLE_DUMMY_DATA ? FALLBACK_CATEGORIES : [];
+  }
   const q = query(collection(db, 'categories'), orderBy('order', 'asc'));
   const snap = await getDocs(q);
   return snap.docs.map((d) => ({
@@ -53,7 +57,9 @@ export async function fetchCategories(): Promise<Category[]> {
 }
 
 export async function fetchProducts(): Promise<Product[]> {
-  if (!isFirebaseConfigured || !db) return FALLBACK_PRODUCTS;
+  if (!isFirebaseConfigured || !db) {
+    return ENABLE_DUMMY_DATA ? FALLBACK_PRODUCTS : [];
+  }
   const q = query(collection(db, 'products'), orderBy('createdAt', 'desc'));
   const snap = await getDocs(q);
   return snap.docs.map((d) => ({
@@ -63,8 +69,13 @@ export async function fetchProducts(): Promise<Product[]> {
 }
 
 export async function fetchProductById(id: string): Promise<Product | null> {
-  if (!isFirebaseConfigured || !db) {
+  if (ENABLE_DUMMY_DATA && id.startsWith('dummy-')) {
     return FALLBACK_PRODUCTS.find((p) => p.id === id) ?? null;
+  }
+  if (!isFirebaseConfigured || !db) {
+    return ENABLE_DUMMY_DATA
+      ? FALLBACK_PRODUCTS.find((p) => p.id === id) ?? null
+      : null;
   }
   const snap = await getDoc(doc(db, 'products', id));
   if (!snap.exists()) return null;
@@ -75,7 +86,9 @@ export async function fetchProductById(id: string): Promise<Product | null> {
 }
 
 export async function fetchBanners(): Promise<Banner[]> {
-  if (!isFirebaseConfigured || !db) return FALLBACK_BANNERS;
+  if (!isFirebaseConfigured || !db) {
+    return ENABLE_DUMMY_DATA ? FALLBACK_BANNERS : [];
+  }
   const q = query(collection(db, 'banners'), orderBy('createdAt', 'desc'));
   const snap = await getDocs(q);
   return snap.docs.map((d) => ({
@@ -87,21 +100,50 @@ export async function fetchBanners(): Promise<Banner[]> {
 export async function fetchCatalogData(): Promise<CatalogData> {
   if (!isFirebaseConfigured || !db) {
     return {
-      categories: FALLBACK_CATEGORIES,
-      products: FALLBACK_PRODUCTS,
-      banners: FALLBACK_BANNERS,
+      categories: ENABLE_DUMMY_DATA ? FALLBACK_CATEGORIES : [],
+      products: ENABLE_DUMMY_DATA ? FALLBACK_PRODUCTS : [],
+      banners: ENABLE_DUMMY_DATA ? FALLBACK_BANNERS : [],
       usingFallback: true,
     };
   }
-  const [categories, products, banners] = await Promise.all([
+  const [liveCategories, liveProducts, liveBanners] = await Promise.all([
     fetchCategories(),
     fetchProducts(),
     fetchBanners(),
   ]);
+
+  if (!ENABLE_DUMMY_DATA) {
+    return {
+      categories: liveCategories,
+      products: liveProducts,
+      banners: liveBanners,
+      usingFallback: false,
+    };
+  }
+
+  // Merge live Firestore data first, then append dummy items without name collisions
+  const liveCatNames = new Set(liveCategories.map((c) => c.name));
+  const mergedCategories = [
+    ...liveCategories,
+    ...FALLBACK_CATEGORIES.filter((c) => !liveCatNames.has(c.name)),
+  ];
+
+  const liveProdNames = new Set(liveProducts.map((p) => p.name));
+  const mergedProducts = [
+    ...liveProducts,
+    ...FALLBACK_PRODUCTS.filter((p) => !liveProdNames.has(p.name)),
+  ];
+
+  const liveBannerTitles = new Set(liveBanners.map((b) => b.title));
+  const mergedBanners = [
+    ...liveBanners,
+    ...FALLBACK_BANNERS.filter((b) => !liveBannerTitles.has(b.title)),
+  ];
+
   return {
-    categories,
-    products,
-    banners,
+    categories: mergedCategories,
+    products: mergedProducts,
+    banners: mergedBanners,
     usingFallback: false,
   };
 }
@@ -308,38 +350,67 @@ export async function deleteOrder(id: string): Promise<void> {
 }
 
 export async function fetchProductReviews(productId: string): Promise<ProductReview[]> {
-  if (!isFirebaseConfigured || !db) return [];
-  const q = query(collection(db, 'reviews'), where('productId', '==', productId));
-  const snap = await getDocs(q);
-  const list = snap.docs.map((d) => ({
-    id: d.id,
-    ...(d.data() as Omit<ProductReview, 'id'>),
-  }));
-  return list.sort((a, b) => getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt));
+  const dummyList = ENABLE_DUMMY_DATA
+    ? FALLBACK_REVIEWS.filter((r) => r.productId === productId)
+    : [];
+
+  if (!isFirebaseConfigured || !db) {
+    return dummyList.sort(
+      (a, b) => getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt),
+    );
+  }
+  try {
+    const q = query(collection(db, 'reviews'), where('productId', '==', productId));
+    const snap = await getDocs(q);
+    const liveList = snap.docs.map((d) => ({
+      id: d.id,
+      ...(d.data() as Omit<ProductReview, 'id'>),
+    }));
+    return [...liveList, ...dummyList].sort(
+      (a, b) => getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt),
+    );
+  } catch {
+    return dummyList.sort(
+      (a, b) => getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt),
+    );
+  }
 }
 
 export async function fetchAllReviewsSummary(): Promise<Record<string, ProductRatingSummary>> {
-  if (!isFirebaseConfigured || !db) return {};
-  try {
-    const snap = await getDocs(collection(db, 'reviews'));
-    const agg: Record<string, { sum: number; count: number }> = {};
-    for (const d of snap.docs) {
-      const data = d.data() as Partial<ProductReview>;
-      if (!data.productId || typeof data.rating !== 'number') continue;
-      if (!agg[data.productId]) {
-        agg[data.productId] = { sum: 0, count: 0 };
+  const agg: Record<string, { sum: number; count: number }> = {};
+
+  if (ENABLE_DUMMY_DATA) {
+    for (const r of FALLBACK_REVIEWS) {
+      if (!agg[r.productId]) {
+        agg[r.productId] = { sum: 0, count: 0 };
       }
-      agg[data.productId].sum += data.rating;
-      agg[data.productId].count += 1;
+      agg[r.productId].sum += r.rating;
+      agg[r.productId].count += 1;
     }
-    const result: Record<string, ProductRatingSummary> = {};
-    for (const [productId, { sum, count }] of Object.entries(agg)) {
-      result[productId] = { avg: sum / count, count };
-    }
-    return result;
-  } catch {
-    return {};
   }
+
+  if (isFirebaseConfigured && db) {
+    try {
+      const snap = await getDocs(collection(db, 'reviews'));
+      for (const d of snap.docs) {
+        const data = d.data() as Partial<ProductReview>;
+        if (!data.productId || typeof data.rating !== 'number') continue;
+        if (!agg[data.productId]) {
+          agg[data.productId] = { sum: 0, count: 0 };
+        }
+        agg[data.productId].sum += data.rating;
+        agg[data.productId].count += 1;
+      }
+    } catch {
+      // Fall back to already accumulated dummy ratings if enabled
+    }
+  }
+
+  const result: Record<string, ProductRatingSummary> = {};
+  for (const [productId, { sum, count }] of Object.entries(agg)) {
+    result[productId] = { avg: sum / count, count };
+  }
+  return result;
 }
 
 export async function createProductReview(data: {
@@ -364,6 +435,30 @@ export async function createProductReview(data: {
 export async function deleteProductReview(reviewId: string): Promise<void> {
   const { db: firestore } = requireFirebase();
   await deleteDoc(doc(firestore, 'reviews', reviewId));
+}
+
+export async function fetchAllUsers(): Promise<UserProfile[]> {
+  const { db: firestore } = requireFirebase();
+  const snap = await getDocs(collection(firestore, 'users'));
+  const list = snap.docs.map((d) => d.data() as UserProfile);
+  return list.sort((a, b) => getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt));
+}
+
+export async function updateUserBanStatus(
+  uid: string,
+  banned: boolean,
+  banReason = '',
+): Promise<void> {
+  const { db: firestore } = requireFirebase();
+  await updateDoc(doc(firestore, 'users', uid), {
+    banned,
+    banReason: banned ? banReason.trim().slice(0, 300) : '',
+  });
+}
+
+export async function deleteUserProfileDoc(uid: string): Promise<void> {
+  const { db: firestore } = requireFirebase();
+  await deleteDoc(doc(firestore, 'users', uid));
 }
 
 export async function fetchAdminUsers(): Promise<UserProfile[]> {
