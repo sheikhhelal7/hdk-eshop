@@ -248,7 +248,7 @@ export function About() {
               </a>
 
               <a
-                href="https://www.youtube.com/shefat2002"
+                href="https://www.youtube.com/@shefat2002"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="flex items-center justify-between gap-3 bg-gray-50 hover:bg-rose-50 border border-gray-200 hover:border-rose-300 rounded-xl px-4 py-2.5 transition"
@@ -265,7 +265,7 @@ export function About() {
                   YouTube
                 </span>
                 <span className="inline-flex items-center gap-1.5 font-bold text-rose-700 text-xs sm:text-sm">
-                  youtube.com/shefat2002
+                  @shefat2002
                   <ExternalLink className="w-3.5 h-3.5 shrink-0" aria-hidden="true" />
                 </span>
               </a>
