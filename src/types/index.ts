@@ -56,6 +56,8 @@ export interface UserProfile {
   defaultDeliveryArea?: DeliveryArea;
   banned?: boolean;
   banReason?: string;
+  orderLimitExempt?: boolean;
+  dailyOrderLimit?: number;
   cart?: CartItem[];
   wishlist?: WishlistItem[];
   createdAt?: Timestamp | Date | string;

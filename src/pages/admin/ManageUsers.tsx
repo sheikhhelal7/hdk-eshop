@@ -7,6 +7,7 @@ import {
   RefreshCw,
   Search,
   ShieldCheck,
+  SlidersHorizontal,
   Trash2,
   Users,
   X,
@@ -17,7 +18,9 @@ import {
   deleteUserProfileDoc,
   fetchAllUsers,
   updateUserBanStatus,
+  updateUserOrderLimit,
 } from '../../lib/firestoreQueries';
+import { MAX_ORDERS_PER_24H } from '../../lib/orderLimits';
 import { formatCustomerAddress, formatOrderDate } from '../../lib/format';
 import type { UserProfile } from '../../types';
 
@@ -36,6 +39,9 @@ export function ManageUsers() {
   const [selectedUser, setSelectedUser] = useState<UserProfile | null>(null);
   const [banTarget, setBanTarget] = useState<UserProfile | null>(null);
   const [banReason, setBanReason] = useState('');
+  const [limitTarget, setLimitTarget] = useState<UserProfile | null>(null);
+  const [limitMode, setLimitMode] = useState<'default' | 'custom' | 'unlimited'>('default');
+  const [customDailyLimit, setCustomDailyLimit] = useState('10');
 
   const loadUsers = useCallback(async () => {
     setLoading(true);
@@ -112,6 +118,48 @@ export function ManageUsers() {
     } catch (err) {
       showToast(
         err instanceof Error ? err.message : 'ব্যান সরাতে সমস্যা হয়েছে।',
+        'error',
+      );
+    } finally {
+      setBusyUid(null);
+    }
+  };
+
+  const openLimitModal = (target: UserProfile) => {
+    setLimitTarget(target);
+    if (target.orderLimitExempt) {
+      setLimitMode('unlimited');
+      setCustomDailyLimit(String(target.dailyOrderLimit || 10));
+    } else if (typeof target.dailyOrderLimit === 'number' && target.dailyOrderLimit >= 1) {
+      setLimitMode('custom');
+      setCustomDailyLimit(String(target.dailyOrderLimit));
+    } else {
+      setLimitMode('default');
+      setCustomDailyLimit('10');
+    }
+  };
+
+  const handleSaveOrderLimit = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!limitTarget) return;
+    const parsedLimit = Number.parseInt(customDailyLimit, 10);
+    if (limitMode === 'custom' && (!Number.isFinite(parsedLimit) || parsedLimit < 1 || parsedLimit > 1000)) {
+      showToast('দৈনিক অর্ডার সীমা ১ থেকে ১০০০ এর মধ্যে হতে হবে।', 'error');
+      return;
+    }
+
+    setBusyUid(limitTarget.uid);
+    try {
+      await updateUserOrderLimit(limitTarget.uid, {
+        orderLimitExempt: limitMode === 'unlimited',
+        dailyOrderLimit: limitMode === 'custom' ? parsedLimit : undefined,
+      });
+      showToast(`${limitTarget.email} এর অর্ডার লিমিট আপডেট হয়েছে!`);
+      setLimitTarget(null);
+      await loadUsers();
+    } catch (err) {
+      showToast(
+        err instanceof Error ? err.message : 'অর্ডার লিমিট আপডেট করা যায়নি।',
         'error',
       );
     } finally {
@@ -297,6 +345,15 @@ export function ManageUsers() {
                               সক্রিয়
                             </span>
                           )}
+                          {u.orderLimitExempt ? (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-800">
+                              আনলিমিটেড অর্ডার
+                            </span>
+                          ) : typeof u.dailyOrderLimit === 'number' && u.dailyOrderLimit >= 1 ? (
+                            <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amberbrand-700 tabular-nums">
+                              লিমিট: {u.dailyOrderLimit}/দিন
+                            </span>
+                          ) : null}
                         </div>
                       </td>
                       <td className="py-3 px-4 text-xs text-gray-600 whitespace-nowrap">
@@ -313,6 +370,19 @@ export function ManageUsers() {
                           >
                             <Eye className="w-4 h-4" aria-hidden="true" />
                           </button>
+
+                          {!isSelf && (
+                            <button
+                              type="button"
+                              disabled={busyUid === u.uid}
+                              onClick={() => openLimitModal(u)}
+                              title="অর্ডার লিমিট পরিবর্তন করুন"
+                              aria-label={`${u.email} অর্ডার লিমিট পরিবর্তন করুন`}
+                              className="p-1.5 bg-purple-50 hover:bg-purple-100 text-purple-700 rounded-lg transition disabled:opacity-50"
+                            >
+                              <SlidersHorizontal className="w-4 h-4" aria-hidden="true" />
+                            </button>
+                          )}
 
                           {!isSelf &&
                             (u.banned ? (
@@ -493,6 +563,149 @@ export function ManageUsers() {
                 <span>উইশলিস্ট আইটেম: {selectedUser.wishlist?.length ?? 0}</span>
               </div>
             </div>
+          </div>
+        </div>
+      )}
+
+      {limitTarget && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="কাস্টমারের অর্ডার লিমিট পরিবর্তন করুন"
+          onClick={() => setLimitTarget(null)}
+          className="fixed inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="bg-white rounded-2xl max-w-md w-full shadow-2xl overflow-hidden animate-modal-in"
+          >
+            <div className="bg-forest-900 text-white px-5 py-4 flex items-center justify-between">
+              <div className="min-w-0">
+                <h3 className="text-base font-bold flex items-center gap-2">
+                  <SlidersHorizontal className="w-4 h-4 text-amberbrand-400" aria-hidden="true" />
+                  অর্ডার রেট লিমিট সেটিংস
+                </h3>
+                <p className="text-xs text-emerald-200 truncate mt-0.5">
+                  {limitTarget.name || limitTarget.email} ({limitTarget.email})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setLimitTarget(null)}
+                aria-label="বন্ধ করুন"
+                className="w-8 h-8 rounded-full bg-forest-700 hover:bg-forest-600 flex items-center justify-center shrink-0"
+              >
+                <X className="w-4 h-4" aria-hidden="true" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveOrderLimit} className="p-5 space-y-4">
+              <fieldset className="space-y-2.5">
+                <legend className="text-xs font-bold text-gray-700 mb-1">
+                  লিমিট ধরন নির্বাচন করুন
+                </legend>
+
+                <label
+                  className={`cursor-pointer border-2 rounded-xl p-3 flex items-start gap-2.5 transition ${
+                    limitMode === 'default'
+                      ? 'border-forest-900 bg-emerald-50'
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="limitMode"
+                    checked={limitMode === 'default'}
+                    onChange={() => setLimitMode('default')}
+                    className="mt-0.5 accent-forest-900"
+                  />
+                  <div>
+                    <p className="text-sm font-bold text-gray-900">ডিফল্ট লিমিট</p>
+                    <p className="text-xs text-gray-600">
+                      ২৪ ঘণ্টায় সর্বোচ্চ {MAX_ORDERS_PER_24H}টি অর্ডার এবং ২ মিনিট বিরতি
+                    </p>
+                  </div>
+                </label>
+
+                <label
+                  className={`cursor-pointer border-2 rounded-xl p-3 flex items-start gap-2.5 transition ${
+                    limitMode === 'custom'
+                      ? 'border-amberbrand-500 bg-amber-50'
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="limitMode"
+                    checked={limitMode === 'custom'}
+                    onChange={() => setLimitMode('custom')}
+                    className="mt-0.5 accent-amberbrand-600"
+                  />
+                  <div className="w-full">
+                    <p className="text-sm font-bold text-gray-900">কাস্টম দৈনিক সীমা</p>
+                    <p className="text-xs text-gray-600 mb-2">
+                      এই কাস্টমারের জন্য নির্দিষ্ট সংখ্যক অর্ডারের অনুমতি দিন
+                    </p>
+                    {limitMode === 'custom' && (
+                      <input
+                        type="number"
+                        min={1}
+                        max={1000}
+                        required
+                        value={customDailyLimit}
+                        onChange={(e) => setCustomDailyLimit(e.target.value)}
+                        aria-label="দৈনিক সর্বোচ্চ অর্ডার"
+                        className="w-28 px-3 py-1.5 rounded-lg border border-amber-300 bg-white text-sm font-bold tabular-nums outline-none focus:border-amberbrand-600"
+                      />
+                    )}
+                  </div>
+                </label>
+
+                <label
+                  className={`cursor-pointer border-2 rounded-xl p-3 flex items-start gap-2.5 transition ${
+                    limitMode === 'unlimited'
+                      ? 'border-purple-600 bg-purple-50'
+                      : 'border-gray-200 hover:border-gray-300'
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="limitMode"
+                    checked={limitMode === 'unlimited'}
+                    onChange={() => setLimitMode('unlimited')}
+                    className="mt-0.5 accent-purple-600"
+                  />
+                  <div>
+                    <p className="text-sm font-bold text-gray-900">
+                      কোনো লিমিট নেই (Unlimited)
+                    </p>
+                    <p className="text-xs text-gray-600">
+                      দৈনিক সীমা ও ২ মিনিটের কুলডাউন — দুটিই বন্ধ থাকবে
+                    </p>
+                  </div>
+                </label>
+              </fieldset>
+
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => setLimitTarget(null)}
+                  className="flex-1 bg-gray-200 hover:bg-gray-300 text-gray-800 font-bold py-2.5 rounded-xl text-sm"
+                >
+                  বাতিল
+                </button>
+                <button
+                  type="submit"
+                  disabled={busyUid === limitTarget.uid}
+                  className="flex-1 bg-forest-900 hover:bg-forest-700 disabled:opacity-50 text-white font-bold py-2.5 rounded-xl text-sm inline-flex items-center justify-center gap-2"
+                >
+                  {busyUid === limitTarget.uid && (
+                    <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                  )}
+                  সেভ করুন
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

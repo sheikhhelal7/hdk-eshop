@@ -95,6 +95,11 @@ export function CheckoutModal({
     setError('');
   }, [open, profile, user, formattedHome]);
 
+  const limitOptions = {
+    exempt: Boolean(profile?.orderLimitExempt),
+    dailyLimit: profile?.dailyOrderLimit,
+  };
+
   useEffect(() => {
     if (!open || !user) return;
     let cancelled = false;
@@ -102,12 +107,12 @@ export function CheckoutModal({
     fetchUserOrders(user.uid)
       .then((existing) => {
         if (cancelled) return;
-        setLimitState(checkOrderLimits(user.uid, existing, items));
+        setLimitState(checkOrderLimits(user.uid, existing, items, Date.now(), limitOptions));
       })
       .catch(() => {
         if (cancelled) return;
         // Fallback to local cooldown check if Firestore read fails
-        setLimitState(checkOrderLimits(user.uid, [], items));
+        setLimitState(checkOrderLimits(user.uid, [], items, Date.now(), limitOptions));
       })
       .finally(() => {
         if (!cancelled) setCheckingLimits(false);
@@ -115,7 +120,7 @@ export function CheckoutModal({
     return () => {
       cancelled = true;
     };
-  }, [open, user, items]);
+  }, [open, user, items, profile?.orderLimitExempt, profile?.dailyOrderLimit]);
 
   useEffect(() => {
     if (!open || !limitState || limitState.reason !== 'cooldown' || limitState.waitSeconds <= 0) {
@@ -128,8 +133,8 @@ export function CheckoutModal({
         if (nextWait <= 0) {
           return {
             ...prev,
-            rateLimited: prev.ordersLast24h >= MAX_ORDERS_PER_24H,
-            reason: prev.ordersLast24h >= MAX_ORDERS_PER_24H ? 'daily_cap' : null,
+            rateLimited: prev.ordersLast24h >= prev.dailyLimit,
+            reason: prev.ordersLast24h >= prev.dailyLimit ? 'daily_cap' : null,
             waitSeconds: 0,
           };
         }
@@ -180,13 +185,13 @@ export function CheckoutModal({
     setError('');
     try {
       const existing = await fetchUserOrders(user.uid).catch(() => []);
-      const freshCheck = checkOrderLimits(user.uid, existing, items);
+      const freshCheck = checkOrderLimits(user.uid, existing, items, Date.now(), limitOptions);
       setLimitState(freshCheck);
       if (freshCheck.rateLimited) {
         setError(
           freshCheck.reason === 'cooldown'
             ? `অনুগ্রহ করে ${freshCheck.waitSeconds} সেকেন্ড অপেক্ষা করে আবার অর্ডার করুন।`
-            : `গত ২৪ ঘণ্টায় সর্বোচ্চ ${MAX_ORDERS_PER_24H}টি অর্ডার করা হয়েছে। অনুগ্রহ করে আগামীকাল চেষ্টা করুন।`,
+            : `গত ২৪ ঘণ্টায় সর্বোচ্চ ${freshCheck.dailyLimit}টি অর্ডার করা হয়েছে। অনুগ্রহ করে আগামীকাল চেষ্টা করুন।`,
         );
         return;
       }
@@ -286,7 +291,8 @@ export function CheckoutModal({
                   </p>
                 ) : (
                   <p>
-                    গত ২৪ ঘণ্টায় আপনি সর্বোচ্চ <strong>{MAX_ORDERS_PER_24H}টি</strong> অর্ডার
+                    গত ২৪ ঘণ্টায় আপনি সর্বোচ্চ{' '}
+                    <strong>{limitState?.dailyLimit ?? MAX_ORDERS_PER_24H}টি</strong> অর্ডার
                     করেছেন। নতুন অর্ডারের জন্য কিছুক্ষণ পরে চেষ্টা করুন অথবা আমাদের সাথে
                     যোগাযোগ করুন।
                   </p>

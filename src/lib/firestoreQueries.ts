@@ -2,6 +2,7 @@ import {
   addDoc,
   collection,
   deleteDoc,
+  deleteField,
   doc,
   getDoc,
   getDocs,
@@ -465,6 +466,24 @@ export async function updateUserBanStatus(
     banned,
     banReason: banned ? banReason.trim().slice(0, 300) : '',
   });
+}
+
+export async function updateUserOrderLimit(
+  uid: string,
+  data: { orderLimitExempt: boolean; dailyOrderLimit?: number },
+): Promise<void> {
+  const { db: firestore } = requireFirebase();
+  const payload: Record<string, unknown> = {
+    orderLimitExempt: data.orderLimitExempt,
+    dailyOrderLimit:
+      !data.orderLimitExempt &&
+      typeof data.dailyOrderLimit === 'number' &&
+      Number.isFinite(data.dailyOrderLimit) &&
+      data.dailyOrderLimit >= 1
+        ? Math.min(1000, Math.floor(data.dailyOrderLimit))
+        : deleteField(),
+  };
+  await updateDoc(doc(firestore, 'users', uid), payload);
 }
 
 export async function deleteUserProfileDoc(uid: string): Promise<void> {

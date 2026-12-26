@@ -12,6 +12,8 @@ rules_version = '2';
 //   - role: "customer" | "admin" (required, immutable for owner; admins can update OTHER users only)
 //   - banned: bool (optional, immutable for owner; admins can update OTHER users only)
 //   - banReason: string (optional, 0..300 chars, immutable for owner; admins can update OTHER users only)
+//   - orderLimitExempt: bool (optional, immutable for owner; false/absent on create; admins can update OTHER users only — exempts from order cooldown/daily cap)
+//   - dailyOrderLimit: number (optional, >= 1 and <= 1000, immutable for owner; absent on create; admins can update OTHER users only — custom daily order cap)
 //   - phone: string (required, 0..30 chars)
 //   - altPhone: string (optional, 0..30 chars)
 //   - address: string (required, 0..400 chars)
@@ -160,6 +162,8 @@ service cloud.firestore {
           'role',
           'banned',
           'banReason',
+          'orderLimitExempt',
+          'dailyOrderLimit',
           'phone',
           'altPhone',
           'address',
@@ -179,6 +183,8 @@ service cloud.firestore {
         && isValidRole(data.role)
         && (!('banned' in data) || data.banned is bool)
         && (!('banReason' in data) || (data.banReason is string && data.banReason.size() <= 300))
+        && (!('orderLimitExempt' in data) || data.orderLimitExempt is bool)
+        && (!('dailyOrderLimit' in data) || (data.dailyOrderLimit is number && data.dailyOrderLimit >= 1 && data.dailyOrderLimit <= 1000))
         && data.phone is string && data.phone.size() <= 30
         && (!('altPhone' in data) || (data.altPhone is string && data.altPhone.size() <= 30))
         && data.address is string && data.address.size() <= 400
@@ -344,18 +350,22 @@ service cloud.firestore {
         && isValidUser(request.resource.data, userId)
         && request.resource.data.role == 'customer'
         && (!('banned' in request.resource.data) || request.resource.data.banned == false)
+        && (!('orderLimitExempt' in request.resource.data) || request.resource.data.orderLimitExempt == false)
+        && !('dailyOrderLimit' in request.resource.data)
         && request.resource.data.createdAt == request.time;
       allow update: if (
           isOwner(userId)
           && isValidUser(request.resource.data, userId)
-          && areImmutableFieldsUnchanged(['uid', 'email', 'role', 'banned', 'banReason', 'createdAt'])
+          && areImmutableFieldsUnchanged(['uid', 'email', 'role', 'banned', 'banReason', 'orderLimitExempt', 'dailyOrderLimit', 'createdAt'])
         ) || (
           isAdmin()
           && userId != request.auth.uid
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'banned', 'banReason'])
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'banned', 'banReason', 'orderLimitExempt', 'dailyOrderLimit'])
           && isValidRole(request.resource.data.role)
           && (!('banned' in request.resource.data) || request.resource.data.banned is bool)
           && (!('banReason' in request.resource.data) || (request.resource.data.banReason is string && request.resource.data.banReason.size() <= 300))
+          && (!('orderLimitExempt' in request.resource.data) || request.resource.data.orderLimitExempt is bool)
+          && (!('dailyOrderLimit' in request.resource.data) || (request.resource.data.dailyOrderLimit is number && request.resource.data.dailyOrderLimit >= 1 && request.resource.data.dailyOrderLimit <= 1000))
         );
       allow delete: if isAdmin() && userId != request.auth.uid;
     }

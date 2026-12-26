@@ -24,7 +24,14 @@ export interface OrderLimitCheckResult {
   reason: 'cooldown' | 'daily_cap' | null;
   waitSeconds: number;
   ordersLast24h: number;
+  dailyLimit: number;
+  exempt: boolean;
   duplicates: DuplicateProductMatch[];
+}
+
+export interface OrderLimitOptions {
+  exempt?: boolean;
+  dailyLimit?: number;
 }
 
 export function recordLocalOrderTimestamp(userId: string, tsMs = Date.now()): void {
@@ -51,7 +58,16 @@ export function checkOrderLimits(
   existingOrders: Order[],
   cartItems: CartItem[],
   nowMs = Date.now(),
+  options?: OrderLimitOptions,
 ): OrderLimitCheckResult {
+  const exempt = Boolean(options?.exempt);
+  const dailyLimit =
+    typeof options?.dailyLimit === 'number' &&
+    Number.isFinite(options.dailyLimit) &&
+    options.dailyLimit >= 1
+      ? Math.floor(options.dailyLimit)
+      : MAX_ORDERS_PER_24H;
+
   const nonCancelled = existingOrders.filter((o) => o.status !== 'Cancelled');
 
   // 1. Cooldown check (most recent order in Firestore or localStorage)
@@ -62,7 +78,9 @@ export function checkOrderLimits(
   }
   const elapsed = latestOrderMs > 0 ? nowMs - latestOrderMs : Infinity;
   const cooldownWaitSeconds =
-    elapsed < ORDER_COOLDOWN_MS ? Math.ceil((ORDER_COOLDOWN_MS - elapsed) / 1000) : 0;
+    !exempt && elapsed < ORDER_COOLDOWN_MS
+      ? Math.ceil((ORDER_COOLDOWN_MS - elapsed) / 1000)
+      : 0;
 
   // 2. Daily cap check (non-cancelled orders in last 24h)
   const ordersLast24h = nonCancelled.filter((o) => {
@@ -94,22 +112,38 @@ export function checkOrderLimits(
     }
   }
 
+  if (exempt) {
+    return {
+      rateLimited: false,
+      reason: null,
+      waitSeconds: 0,
+      ordersLast24h,
+      dailyLimit,
+      exempt: true,
+      duplicates,
+    };
+  }
+
   if (cooldownWaitSeconds > 0) {
     return {
       rateLimited: true,
       reason: 'cooldown',
       waitSeconds: cooldownWaitSeconds,
       ordersLast24h,
+      dailyLimit,
+      exempt: false,
       duplicates,
     };
   }
 
-  if (ordersLast24h >= MAX_ORDERS_PER_24H) {
+  if (ordersLast24h >= dailyLimit) {
     return {
       rateLimited: true,
       reason: 'daily_cap',
       waitSeconds: 0,
       ordersLast24h,
+      dailyLimit,
+      exempt: false,
       duplicates,
     };
   }
@@ -119,6 +153,8 @@ export function checkOrderLimits(
     reason: null,
     waitSeconds: 0,
     ordersLast24h,
+    dailyLimit,
+    exempt: false,
     duplicates,
   };
 }
