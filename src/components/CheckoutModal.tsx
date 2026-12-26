@@ -1,8 +1,23 @@
 import { useEffect, useState, type FormEvent } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, ClipboardCheck, Home, Loader2, ReceiptText, X } from 'lucide-react';
+import {
+  AlertCircle,
+  AlertTriangle,
+  ClipboardCheck,
+  Clock,
+  Home,
+  Loader2,
+  ReceiptText,
+  X,
+} from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { createOrder } from '../lib/firestoreQueries';
+import { createOrder, fetchUserOrders } from '../lib/firestoreQueries';
+import {
+  checkOrderLimits,
+  MAX_ORDERS_PER_24H,
+  recordLocalOrderTimestamp,
+  type OrderLimitCheckResult,
+} from '../lib/orderLimits';
 import {
   formatBDT,
   formatCustomerAddress,
@@ -12,6 +27,7 @@ import {
 import {
   DELIVERY_CHARGES,
   getCartItemKey,
+  ORDER_STATUS_LABELS,
   type CartItem,
   type DeliveryArea,
 } from '../types';
@@ -43,6 +59,9 @@ export function CheckoutModal({
   const [deliveryArea, setDeliveryArea] = useState<DeliveryArea>('Inside Dhaka');
   const [addressSource, setAddressSource] = useState<'home' | 'billing'>('home');
   const [submitting, setSubmitting] = useState(false);
+  const [checkingLimits, setCheckingLimits] = useState(false);
+  const [limitState, setLimitState] = useState<OrderLimitCheckResult | null>(null);
+  const [duplicateAck, setDuplicateAck] = useState(false);
   const [error, setError] = useState('');
 
   const formattedHome = formatCustomerAddress(profile?.homeAddress) || profile?.address || '';
@@ -71,8 +90,54 @@ export function CheckoutModal({
     setPhone(profile?.homeAddress?.phone || profile?.phone || '');
     setAddress(formattedHome);
     setDeliveryArea(profile?.defaultDeliveryArea || 'Inside Dhaka');
+    setDuplicateAck(false);
+    setLimitState(null);
     setError('');
   }, [open, profile, user, formattedHome]);
+
+  useEffect(() => {
+    if (!open || !user) return;
+    let cancelled = false;
+    setCheckingLimits(true);
+    fetchUserOrders(user.uid)
+      .then((existing) => {
+        if (cancelled) return;
+        setLimitState(checkOrderLimits(user.uid, existing, items));
+      })
+      .catch(() => {
+        if (cancelled) return;
+        // Fallback to local cooldown check if Firestore read fails
+        setLimitState(checkOrderLimits(user.uid, [], items));
+      })
+      .finally(() => {
+        if (!cancelled) setCheckingLimits(false);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [open, user, items]);
+
+  useEffect(() => {
+    if (!open || !limitState || limitState.reason !== 'cooldown' || limitState.waitSeconds <= 0) {
+      return;
+    }
+    const timer = window.setInterval(() => {
+      setLimitState((prev) => {
+        if (!prev || prev.reason !== 'cooldown') return prev;
+        const nextWait = prev.waitSeconds - 1;
+        if (nextWait <= 0) {
+          return {
+            ...prev,
+            rateLimited: prev.ordersLast24h >= MAX_ORDERS_PER_24H,
+            reason: prev.ordersLast24h >= MAX_ORDERS_PER_24H ? 'daily_cap' : null,
+            waitSeconds: 0,
+          };
+        }
+        return { ...prev, waitSeconds: nextWait };
+      });
+    }, 1000);
+    return () => window.clearInterval(timer);
+  }, [open, limitState?.reason, limitState?.waitSeconds]);
 
   useEffect(() => {
     if (!open) return;
@@ -89,6 +154,9 @@ export function CheckoutModal({
   const deliveryCharge = DELIVERY_CHARGES[deliveryArea];
   const grandTotal = subtotal + deliveryCharge;
 
+  const hasDuplicates = Boolean(limitState && limitState.duplicates.length > 0);
+  const isRateLimited = Boolean(limitState?.rateLimited);
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!user) {
@@ -99,9 +167,34 @@ export function CheckoutModal({
       setError('অর্ডার করার জন্য অন্তত একটি পণ্য নির্বাচন করুন।');
       return;
     }
+    if (isRateLimited) {
+      setError('অর্ডার সীমা অতিক্রম হয়েছে। অনুগ্রহ করে কিছুক্ষণ পর চেষ্টা করুন।');
+      return;
+    }
+    if (hasDuplicates && !duplicateAck) {
+      setError('একই পণ্য আবার অর্ডার করতে নিচের নিশ্চিতকরণ চেকবক্সে টিক দিন।');
+      return;
+    }
+
     setSubmitting(true);
     setError('');
     try {
+      const existing = await fetchUserOrders(user.uid).catch(() => []);
+      const freshCheck = checkOrderLimits(user.uid, existing, items);
+      setLimitState(freshCheck);
+      if (freshCheck.rateLimited) {
+        setError(
+          freshCheck.reason === 'cooldown'
+            ? `অনুগ্রহ করে ${freshCheck.waitSeconds} সেকেন্ড অপেক্ষা করে আবার অর্ডার করুন।`
+            : `গত ২৪ ঘণ্টায় সর্বোচ্চ ${MAX_ORDERS_PER_24H}টি অর্ডার করা হয়েছে। অনুগ্রহ করে আগামীকাল চেষ্টা করুন।`,
+        );
+        return;
+      }
+      if (freshCheck.duplicates.length > 0 && !duplicateAck) {
+        setError('একই পণ্য আবার অর্ডার করতে সতর্কবার্তাটি নিশ্চিত করুন।');
+        return;
+      }
+
       const orderId = generateOrderCode();
       const trackingNumber = generateTrackingNumber();
       await createOrder({
@@ -116,6 +209,8 @@ export function CheckoutModal({
         items,
         totalAmount: grandTotal,
       });
+
+      recordLocalOrderTimestamp(user.uid);
 
       if (!profile?.homeAddress?.street && addressSource === 'home') {
         await updateContactDetails(name, phone, address).catch(() => {
@@ -173,6 +268,68 @@ export function CheckoutModal({
             >
               <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
               <span>{error}</span>
+            </div>
+          )}
+
+          {isRateLimited && (
+            <div
+              role="alert"
+              className="flex items-start gap-2.5 bg-rose-50 border border-rose-300 text-rose-900 text-xs rounded-xl p-3.5"
+            >
+              <Clock className="w-4 h-4 shrink-0 mt-0.5 text-rose-600" aria-hidden="true" />
+              <div className="space-y-0.5">
+                <p className="font-bold">অর্ডার রেট লিমিট চালু আছে</p>
+                {limitState?.reason === 'cooldown' ? (
+                  <p className="tabular-nums">
+                    আপনি মাত্রই একটি অর্ডার করেছেন। আবার অর্ডার করতে অনুগ্রহ করে{' '}
+                    <strong>{limitState.waitSeconds} সেকেন্ড</strong> অপেক্ষা করুন।
+                  </p>
+                ) : (
+                  <p>
+                    গত ২৪ ঘণ্টায় আপনি সর্বোচ্চ <strong>{MAX_ORDERS_PER_24H}টি</strong> অর্ডার
+                    করেছেন। নতুন অর্ডারের জন্য কিছুক্ষণ পরে চেষ্টা করুন অথবা আমাদের সাথে
+                    যোগাযোগ করুন।
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+
+          {hasDuplicates && limitState && (
+            <div
+              role="alert"
+              className="bg-amber-50 border-2 border-amber-300 text-amber-950 text-xs rounded-xl p-3.5 space-y-2"
+            >
+              <div className="flex items-start gap-2">
+                <AlertTriangle
+                  className="w-4 h-4 shrink-0 mt-0.5 text-amberbrand-600"
+                  aria-hidden="true"
+                />
+                <div className="space-y-1">
+                  <p className="font-bold">সতর্কতা: একই পণ্য আগেও অর্ডার করা হয়েছে!</p>
+                  <p className="text-amber-900">
+                    নিচের পণ্যটি আপনার সাম্প্রতিক বা চলমান অর্ডারে রয়েছে:
+                  </p>
+                  <ul className="list-disc pl-4 space-y-0.5 font-semibold">
+                    {limitState.duplicates.map((dup) => (
+                      <li key={`${dup.productId}-${dup.orderId}`}>
+                        {dup.productName} — অর্ডার{' '}
+                        <span className="tabular-nums">{dup.orderId}</span> (
+                        {ORDER_STATUS_LABELS[dup.status] ?? dup.status})
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+              <label className="flex items-center gap-2 pt-1.5 border-t border-amber-200 font-bold cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={duplicateAck}
+                  onChange={(e) => setDuplicateAck(e.target.checked)}
+                  className="w-4 h-4 accent-amberbrand-600"
+                />
+                আমি বুঝেছি এবং আবার এই পণ্যটি অর্ডার করতে চাই
+              </label>
             </div>
           )}
 
@@ -371,11 +528,24 @@ export function CheckoutModal({
 
           <button
             type="submit"
-            disabled={submitting}
-            className="w-full bg-gradient-to-r from-amberbrand-500 to-amberbrand-600 hover:from-amberbrand-600 hover:to-amberbrand-700 disabled:opacity-60 text-white font-bold py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm sm:text-base"
+            disabled={
+              submitting ||
+              checkingLimits ||
+              isRateLimited ||
+              (hasDuplicates && !duplicateAck)
+            }
+            className="w-full bg-gradient-to-r from-amberbrand-500 to-amberbrand-600 hover:from-amberbrand-600 hover:to-amberbrand-700 disabled:opacity-60 disabled:cursor-not-allowed text-white font-bold py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2 text-sm sm:text-base"
           >
-            {submitting && <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />}
-            অর্ডার নিশ্চিত করুন (COD)
+            {(submitting || checkingLimits) && (
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            )}
+            {isRateLimited
+              ? limitState?.reason === 'cooldown'
+                ? `${limitState.waitSeconds} সেকেন্ড অপেক্ষা করুন`
+                : 'দৈনিক অর্ডার সীমা পূর্ণ'
+              : checkingLimits
+                ? 'যাচাই করা হচ্ছে...'
+                : 'অর্ডার নিশ্চিত করুন (COD)'}
           </button>
         </form>
       </div>
