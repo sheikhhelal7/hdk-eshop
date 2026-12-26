@@ -11,8 +11,16 @@ interface LocationState {
 }
 
 export function Login() {
-  const { user, loading, signInWithEmail, signUpWithEmail, signInWithGoogle, isConfigured } =
-    useAuth();
+  const {
+    user,
+    loading,
+    authError,
+    clearAuthError,
+    signInWithEmail,
+    signUpWithEmail,
+    signInWithGoogle,
+    isConfigured,
+  } = useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const location = useLocation();
@@ -25,6 +33,13 @@ export function Login() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (authError) {
+      setError(authError);
+      clearAuthError();
+    }
+  }, [authError, clearAuthError]);
 
   useEffect(() => {
     if (!loading && user) {
@@ -262,19 +277,13 @@ export function Login() {
               </button>
             </form>
 
-            <div className="pt-2 border-t border-gray-100 flex items-center justify-between text-xs">
+            <div className="pt-2 border-t border-gray-100 text-center text-xs">
               <Link
                 to="/"
                 className="inline-flex items-center gap-1 font-semibold text-gray-600 hover:text-forest-900"
               >
                 <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
                 দোকানে ফিরুন
-              </Link>
-              <Link
-                to="/admin-login"
-                className="font-semibold text-forest-800 hover:text-amberbrand-600"
-              >
-                অ্যাডমিন লগইন
               </Link>
             </div>
           </div>

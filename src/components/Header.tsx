@@ -4,7 +4,6 @@ import {
   LogOut,
   Package,
   Search,
-  ShieldCheck,
   ShoppingCart,
   Truck,
   User,
@@ -43,7 +42,7 @@ export function Header({
   showCategoryNav = true,
   showSearch = true,
 }: HeaderProps) {
-  const { user, profile, isAdmin, signOut } = useAuth();
+  const { user, profile, signOut } = useAuth();
   const { totalItems } = useCart();
   const { items: wishlistItems } = useWishlist();
   const { showToast } = useToast();
@@ -157,31 +156,17 @@ export function Header({
 
             {user ? (
               <>
-                {isAdmin ? (
-                  <Link
-                    to="/admin"
-                    aria-label="অ্যাডমিন প্যানেল"
-                    title="অ্যাডমিন প্যানেল"
-                    className="flex flex-col items-center justify-center min-w-[36px] min-h-[36px] text-forest-900 hover:text-amberbrand-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-700 rounded-lg p-1"
-                  >
-                    <ShieldCheck className="w-5 h-5" aria-hidden="true" />
-                    <span className="hidden sm:inline text-[11px] font-bold mt-0.5 whitespace-nowrap">
-                      অ্যাডমিন
-                    </span>
-                  </Link>
-                ) : (
-                  <Link
-                    to="/orders"
-                    aria-label="আমার অর্ডার"
-                    title="আমার অর্ডার"
-                    className="flex flex-col items-center justify-center min-w-[36px] min-h-[36px] text-forest-900 hover:text-amberbrand-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-700 rounded-lg p-1"
-                  >
-                    <Package className="w-5 h-5" aria-hidden="true" />
-                    <span className="hidden sm:inline text-[11px] font-bold mt-0.5 whitespace-nowrap">
-                      আমার অর্ডার
-                    </span>
-                  </Link>
-                )}
+                <Link
+                  to="/orders"
+                  aria-label="আমার অর্ডার"
+                  title="আমার অর্ডার"
+                  className="flex flex-col items-center justify-center min-w-[36px] min-h-[36px] text-forest-900 hover:text-amberbrand-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-700 rounded-lg p-1"
+                >
+                  <Package className="w-5 h-5" aria-hidden="true" />
+                  <span className="hidden sm:inline text-[11px] font-bold mt-0.5 whitespace-nowrap">
+                    আমার অর্ডার
+                  </span>
+                </Link>
                 <Link
                   to="/profile"
                   aria-label="প্রোফাইল"

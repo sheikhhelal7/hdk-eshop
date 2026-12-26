@@ -64,12 +64,6 @@ export function Footer() {
               >
                 আমার অর্ডার
               </Link>
-              <Link
-                to="/admin-login"
-                className="text-emerald-200/80 hover:text-amberbrand-400 underline-offset-4 hover:underline transition"
-              >
-                অ্যাডমিন পোর্টাল
-              </Link>
             </div>
           </div>
         </div>

@@ -36,6 +36,8 @@ interface AuthContextValue {
   isAdmin: boolean;
   isConfigured: boolean;
   hasPasswordProvider: boolean;
+  authError: string;
+  clearAuthError: () => void;
   signInWithEmail: (email: string, password: string) => Promise<UserProfile>;
   signUpWithEmail: (
     name: string,
@@ -113,58 +115,87 @@ function normalizeAuthError(error: unknown): Error {
   return new Error('লগইন করতে সমস্যা হয়েছে। আবার চেষ্টা করুন।');
 }
 
+const inFlightProfileEnsures = new Map<string, Promise<UserProfile>>();
+
 async function ensureUserProfile(
   firebaseUser: User,
   overrides?: { name?: string; phone?: string },
 ): Promise<UserProfile> {
-  const { db: firestore } = requireFirebase();
-  const userRef = doc(firestore, 'users', firebaseUser.uid);
-  const snap = await getDoc(userRef);
-
-  if (snap.exists()) {
-    const existing = snap.data() as UserProfile;
-    const trimmedName = overrides?.name?.trim() || firebaseUser.displayName?.trim();
-    const trimmedPhone = overrides?.phone?.trim();
-    const patch: Partial<Pick<UserProfile, 'name' | 'phone'>> = {};
-    if (trimmedName && (!existing.name || existing.name === 'Customer')) {
-      patch.name = trimmedName;
-    }
-    if (trimmedPhone && !existing.phone) {
-      patch.phone = trimmedPhone;
-    }
-    if (Object.keys(patch).length > 0) {
-      await updateDoc(userRef, patch);
-      return { ...existing, ...patch };
-    }
-    return existing;
+  const existingPromise = inFlightProfileEnsures.get(firebaseUser.uid);
+  if (existingPromise && !overrides?.name && !overrides?.phone) {
+    return existingPromise;
   }
 
-  const newProfile: UserProfile = {
-    uid: firebaseUser.uid,
-    name: overrides?.name?.trim() || firebaseUser.displayName || 'Customer',
-    email: (firebaseUser.email || '').trim().toLowerCase(),
-    role: 'customer',
-    phone: overrides?.phone?.trim() || '',
-    address: '',
-    cart: [],
-    wishlist: [],
-    createdAt: new Date().toISOString(),
-  };
+  const run = (async (): Promise<UserProfile> => {
+    const { db: firestore } = requireFirebase();
+    const userRef = doc(firestore, 'users', firebaseUser.uid);
+    const snap = await getDoc(userRef);
 
-  await setDoc(userRef, {
-    ...newProfile,
-    createdAt: serverTimestamp(),
-  });
+    if (snap.exists()) {
+      const existing = snap.data() as UserProfile;
+      const trimmedName = (overrides?.name?.trim() || firebaseUser.displayName?.trim() || '').slice(0, 120);
+      const trimmedPhone = (overrides?.phone?.trim() || '').slice(0, 30);
+      const patch: Partial<Pick<UserProfile, 'name' | 'phone'>> = {};
+      if (trimmedName && (!existing.name || existing.name === 'Customer')) {
+        patch.name = trimmedName;
+      }
+      if (trimmedPhone && !existing.phone) {
+        patch.phone = trimmedPhone;
+      }
+      if (Object.keys(patch).length > 0) {
+        await updateDoc(userRef, patch);
+        return { ...existing, ...patch };
+      }
+      return existing;
+    }
 
-  return newProfile;
+    const safeName = (
+      overrides?.name?.trim() ||
+      firebaseUser.displayName?.trim() ||
+      'Customer'
+    ).slice(0, 120);
+    const safeEmail = (firebaseUser.email || '').trim().toLowerCase().slice(0, 180);
+    const safePhone = (overrides?.phone?.trim() || '').slice(0, 30);
+
+    const newProfile: UserProfile = {
+      uid: firebaseUser.uid,
+      name: safeName,
+      email: safeEmail,
+      role: 'customer',
+      phone: safePhone,
+      address: '',
+      cart: [],
+      wishlist: [],
+      createdAt: new Date().toISOString(),
+    };
+
+    await setDoc(userRef, {
+      ...newProfile,
+      createdAt: serverTimestamp(),
+    });
+
+    return newProfile;
+  })();
+
+  inFlightProfileEnsures.set(firebaseUser.uid, run);
+  try {
+    return await run;
+  } finally {
+    if (inFlightProfileEnsures.get(firebaseUser.uid) === run) {
+      inFlightProfileEnsures.delete(firebaseUser.uid);
+    }
+  }
 }
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [hasPasswordProvider, setHasPasswordProvider] = useState(false);
+  const [authError, setAuthError] = useState('');
   const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
   const isSigningUpRef = useRef(false);
+
+  const clearAuthError = useCallback(() => setAuthError(''), []);
 
   const syncPasswordProvider = useCallback((nextUser: User | null) => {
     setHasPasswordProvider(
@@ -176,9 +207,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const loaded = await ensureUserProfile(firebaseUser);
       setProfile(loaded);
+      setAuthError('');
       return loaded;
-    } catch {
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : 'ইউজার প্রোফাইল লোড বা তৈরি করতে সমস্যা হয়েছে।';
       setProfile(null);
+      setAuthError(message);
       return null;
     }
   }, []);
@@ -197,10 +234,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setUser(result.user);
           syncPasswordProvider(result.user);
           setProfile(loaded);
+          setAuthError('');
         }
       })
-      .catch(() => {
-        // Non-fatal; user can retry sign-in
+      .catch((err) => {
+        setAuthError(normalizeAuthError(err).message);
       });
 
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
@@ -218,7 +256,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
 
     return () => unsubscribe();
-  }, [loadProfile]);
+  }, [loadProfile, syncPasswordProvider]);
 
   const signInWithEmail = useCallback(
     async (email: string, password: string): Promise<UserProfile> => {
@@ -528,6 +566,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isAdmin: profile?.role === 'admin',
         isConfigured: isFirebaseConfigured,
         hasPasswordProvider,
+        authError,
+        clearAuthError,
         signInWithEmail,
         signUpWithEmail,
         signInWithGoogle,
