@@ -51,7 +51,13 @@ export function Footer() {
             <p className="text-sm text-emerald-100/85">
               ক্যাশ অন ডেলিভারি, দ্রুত শিপিং, ৭ দিন সহজ রিটার্ন
             </p>
-            <div className="mt-3 flex items-center justify-center md:justify-start gap-4 text-xs">
+            <div className="mt-3 flex flex-wrap items-center justify-center md:justify-start gap-4 text-xs">
+              <Link
+                to="/about"
+                className="text-emerald-200 hover:text-amberbrand-400 underline-offset-4 hover:underline transition"
+              >
+                আমাদের সম্পর্কে
+              </Link>
               <Link
                 to="/profile"
                 className="text-emerald-200 hover:text-amberbrand-400 underline-offset-4 hover:underline transition"

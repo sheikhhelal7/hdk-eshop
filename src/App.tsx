@@ -6,6 +6,7 @@ import { ToastProvider } from './context/ToastContext';
 import { Toast } from './components/Toast';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { Home } from './pages/Home';
+import { About } from './pages/About';
 import { ProductDetail } from './pages/ProductDetail';
 import { Login } from './pages/Login';
 import { AdminLogin } from './pages/AdminLogin';
@@ -29,6 +30,7 @@ export function App() {
             <WishlistProvider>
               <Routes>
                 <Route path="/" element={<Home />} />
+                <Route path="/about" element={<About />} />
                 <Route path="/product/:id" element={<ProductDetail />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/admin-login" element={<AdminLogin />} />
