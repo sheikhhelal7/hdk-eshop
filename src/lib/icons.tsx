@@ -1,4 +1,6 @@
+import type { ComponentType } from 'react';
 import {
+  Baby,
   BatteryCharging,
   Cable,
   Camera,
@@ -8,18 +10,62 @@ import {
   Mic,
   Package,
   ShieldCheck,
+  Shirt,
   Smartphone,
   Speaker,
   Watch,
   Zap,
-  type LucideIcon,
 } from 'lucide-react';
+
+interface IconProps {
+  className?: string;
+  strokeWidth?: number | string;
+  'aria-hidden'?: boolean | 'true' | 'false';
+}
+
+function WomenDressIcon({ className = 'w-7 h-7', strokeWidth = 2, ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <path d="M9 3l3 2 3-2" />
+      <path d="M9 3L7 6l2 3-4 11h14l-4-11 2-3-2-3" />
+      <path d="M9 9h6" />
+    </svg>
+  );
+}
+
+function PanjabiIcon({ className = 'w-7 h-7', strokeWidth = 2, ...props }: IconProps) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={strokeWidth}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+      {...props}
+    >
+      <path d="M9 3c1 1.2 5 1.2 6 0l4 3-2 4-2-1.5V21H9V8.5L7 10 5 6l4-3z" />
+      <path d="M12 4.5v6.5" />
+      <path d="M12 14v.01" />
+    </svg>
+  );
+}
 
 export interface IconOption {
   value: string;
   label: string;
   colorClass: string;
-  Icon: LucideIcon;
+  Icon: ComponentType<IconProps>;
 }
 
 export const CATEGORY_ICON_OPTIONS: IconOption[] = [
@@ -36,6 +82,10 @@ export const CATEGORY_ICON_OPTIONS: IconOption[] = [
   { value: 'fa-shield-halved', label: 'প্রোটেক্টর', colorClass: 'text-[#15803D]', Icon: ShieldCheck },
   { value: 'fa-microchip', label: 'টেক গ্যাজেট', colorClass: 'text-[#334155]', Icon: Cpu },
   { value: 'fa-box', label: 'অ্যাক্সেসরিজ', colorClass: 'text-[#475569]', Icon: Package },
+  { value: 'fa-shirt', label: 'ছেলেদের পোশাক (Men)', colorClass: 'text-[#1D4ED8]', Icon: Shirt },
+  { value: 'fa-dress-women', label: 'মেয়েদের পোশাক (Women)', colorClass: 'text-[#DB2777]', Icon: WomenDressIcon },
+  { value: 'fa-child', label: 'বাচ্চাদের পোশাক (Kids)', colorClass: 'text-[#F59E0B]', Icon: Baby },
+  { value: 'fa-panjabi', label: 'পাঞ্জাবি (Panjabi)', colorClass: 'text-[#0F422D]', Icon: PanjabiIcon },
 ];
 
 export const CATEGORY_BG_OPTIONS = [

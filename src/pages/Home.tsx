@@ -15,21 +15,20 @@ import { FloatingCart } from '../components/FloatingCart';
 import { HeroBanner } from '../components/HeroBanner';
 import { FeaturedCategories } from '../components/FeaturedCategories';
 import { ProductCard } from '../components/ProductCard';
-import { ProductModal } from '../components/ProductModal';
 import { CartDrawer } from '../components/CartDrawer';
 import { AuthPromptModal } from '../components/AuthPromptModal';
 import { WishlistModal } from '../components/WishlistModal';
 import { TrackOrderModal } from '../components/TrackOrderModal';
-import { CheckoutModal } from '../components/CheckoutModal';
+import { CheckoutModal, type OrderCreatedInfo } from '../components/CheckoutModal';
 import { OrderSuccessModal } from '../components/OrderSuccessModal';
 import { Footer } from '../components/Footer';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
 import { useWishlist } from '../context/WishlistContext';
 import { useToast } from '../context/ToastContext';
-import { fetchCatalogData } from '../lib/firestoreQueries';
+import { fetchAllReviewsSummary, fetchCatalogData } from '../lib/firestoreQueries';
 import { getTimestampMs } from '../lib/format';
-import type { Banner, CartItem, Category, Product } from '../types';
+import type { Banner, CartItem, Category, Product, ProductRatingSummary } from '../types';
 
 type PriceFilter = 'ALL' | '0-500' | '500-1500' | '1500-3000' | '3000+';
 type SortOption = 'newest' | 'price-asc' | 'price-desc';
@@ -37,13 +36,18 @@ type SortOption = 'newest' | 'price-asc' | 'price-desc';
 export function Home() {
   const { user } = useAuth();
   const { items: cartItems, addItem, clearCart } = useCart();
-  const { items: wishlistIds, has: isWishlisted, toggle: toggleWishlist, remove: removeWishlist } =
-    useWishlist();
+  const {
+    items: wishlistIds,
+    has: isWishlisted,
+    toggle: toggleWishlist,
+    remove: removeWishlist,
+  } = useWishlist();
   const { showToast } = useToast();
 
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [banners, setBanners] = useState<Banner[]>([]);
+  const [ratingMap, setRatingMap] = useState<Record<string, ProductRatingSummary>>({});
   const [usingFallback, setUsingFallback] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState('');
@@ -53,7 +57,6 @@ export function Home() {
   const [priceFilter, setPriceFilter] = useState<PriceFilter>('ALL');
   const [sortOption, setSortOption] = useState<SortOption>('newest');
 
-  const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
   const [cartOpen, setCartOpen] = useState(false);
   const [wishlistOpen, setWishlistOpen] = useState(false);
   const [trackOrderOpen, setTrackOrderOpen] = useState(false);
@@ -61,7 +64,7 @@ export function Home() {
   const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [pendingCheckoutItems, setPendingCheckoutItems] = useState<CartItem[]>([]);
   const [checkoutFromCart, setCheckoutFromCart] = useState(false);
-  const [successOrderId, setSuccessOrderId] = useState<string | null>(null);
+  const [successOrder, setSuccessOrder] = useState<OrderCreatedInfo | null>(null);
 
   const catalogRef = useRef<HTMLElement>(null);
 
@@ -69,11 +72,15 @@ export function Home() {
     setLoading(true);
     setLoadError('');
     try {
-      const data = await fetchCatalogData();
+      const [data, ratings] = await Promise.all([
+        fetchCatalogData(),
+        fetchAllReviewsSummary(),
+      ]);
       setCategories(data.categories);
       setProducts(data.products);
       setBanners(data.banners);
       setUsingFallback(data.usingFallback);
+      setRatingMap(ratings);
     } catch (err) {
       setLoadError(
         err instanceof Error
@@ -163,7 +170,6 @@ export function Home() {
     if (items.length === 0) return;
     setPendingCheckoutItems(items);
     setCheckoutFromCart(fromCart);
-    setSelectedProduct(null);
     setCartOpen(false);
     if (!user) {
       setAuthPromptOpen(true);
@@ -187,13 +193,13 @@ export function Home() {
     );
   };
 
-  const handleOrderSuccess = (orderId: string, shouldClearCart: boolean) => {
+  const handleOrderSuccess = (info: OrderCreatedInfo, shouldClearCart: boolean) => {
     setCheckoutOpen(false);
     setPendingCheckoutItems([]);
     if (shouldClearCart) {
       clearCart();
     }
-    setSuccessOrderId(orderId);
+    setSuccessOrder(info);
   };
 
   return (
@@ -213,7 +219,7 @@ export function Home() {
 
       <main className="flex-grow">
         {usingFallback && (
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+          <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-4">
             <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-xl px-4 py-2.5 text-xs sm:text-sm flex flex-wrap items-center justify-between gap-2">
               <span>
                 ডেমো প্রিভিউ মোড চালু আছে (Firebase env কী এখনো `.env.local`-এ সেট করা হয়নি)। ব্রাউজিং, কার্ট ও উইশলিস্ট কাজ করবে।
@@ -233,20 +239,20 @@ export function Home() {
         <section
           id="catalogSection"
           ref={catalogRef}
-          className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 sm:py-12"
+          className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 py-7 sm:py-12"
         >
-          <div className="text-center mb-6">
-            <h2 className="text-2xl sm:text-3xl font-bold text-forest-900">
-              জনপ্রিয় গ্যাজেটসমূহ
+          <div className="text-center mb-5 sm:mb-6">
+            <h2 className="text-xl sm:text-3xl font-bold text-forest-900">
+              জনপ্রিয় পণ্যসমূহ
             </h2>
             <p className="text-xs sm:text-sm text-gray-600 mt-1">
-              ১০০% অরিজিনাল গ্যাজেট ও মোবাইল অ্যাক্সেসরিজ — সেরা দামে ওয়ারেন্টিসহ
+              ১০০% অরিজিনাল পণ্য — সেরা দামে ওয়ারেন্টিসহ
             </p>
           </div>
 
-          <div className="bg-white rounded-2xl border border-gray-200 p-4 mb-6 space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 max-w-full">
+          <div className="bg-white rounded-2xl border border-gray-200 p-3 sm:p-4 mb-5 sm:mb-6 space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-2.5">
+              <div className="flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar py-0.5 max-w-full">
                 {filterCategories.map((cat) => {
                   const active = activeCategory === cat;
                   return (
@@ -254,7 +260,7 @@ export function Home() {
                       key={cat}
                       type="button"
                       onClick={() => handleSelectCategory(cat, false)}
-                      className={`shrink-0 px-3.5 py-1.5 rounded-full text-xs font-bold border transition ${
+                      className={`shrink-0 px-3 sm:px-3.5 py-1.5 rounded-full text-[11px] sm:text-xs font-bold border transition ${
                         active
                           ? 'bg-forest-900 text-white border-forest-900'
                           : 'bg-gray-50 text-gray-700 border-gray-200 hover:border-amberbrand-500'
@@ -265,14 +271,14 @@ export function Home() {
                   );
                 })}
               </div>
-              <span className="text-xs font-bold bg-forest-900 text-amberbrand-400 px-3.5 py-1.5 rounded-full shrink-0 tabular-nums">
+              <span className="text-[11px] sm:text-xs font-bold bg-forest-900 text-amberbrand-400 px-3 py-1 rounded-full shrink-0 tabular-nums">
                 {filteredProducts.length}টি পণ্য
               </span>
             </div>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-gray-100">
-              <div className="flex flex-wrap items-center gap-3">
-                <div className="flex items-center gap-2">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 pt-3 border-t border-gray-100">
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                <div className="flex items-center gap-1.5">
                   <label
                     htmlFor="priceRangeFilter"
                     className="text-xs sm:text-sm font-semibold text-gray-700 inline-flex items-center gap-1"
@@ -284,7 +290,7 @@ export function Home() {
                     id="priceRangeFilter"
                     value={priceFilter}
                     onChange={(e) => setPriceFilter(e.target.value as PriceFilter)}
-                    className="px-3 py-1.5 rounded-xl border border-gray-300 bg-gray-50 focus:bg-white focus:border-forest-700 outline-none text-xs sm:text-sm font-medium cursor-pointer"
+                    className="px-2.5 sm:px-3 py-1.5 rounded-xl border border-gray-300 bg-gray-50 focus:bg-white focus:border-forest-700 outline-none text-xs sm:text-sm font-medium cursor-pointer"
                   >
                     <option value="ALL">সব দাম</option>
                     <option value="0-500">৫০০৳ এর নিচে</option>
@@ -294,7 +300,7 @@ export function Home() {
                   </select>
                 </div>
 
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-1.5">
                   <label
                     htmlFor="sortFilter"
                     className="text-xs sm:text-sm font-semibold text-gray-700 inline-flex items-center gap-1"
@@ -306,7 +312,7 @@ export function Home() {
                     id="sortFilter"
                     value={sortOption}
                     onChange={(e) => setSortOption(e.target.value as SortOption)}
-                    className="px-3 py-1.5 rounded-xl border border-gray-300 bg-gray-50 focus:bg-white focus:border-forest-700 outline-none text-xs sm:text-sm font-medium cursor-pointer"
+                    className="px-2.5 sm:px-3 py-1.5 rounded-xl border border-gray-300 bg-gray-50 focus:bg-white focus:border-forest-700 outline-none text-xs sm:text-sm font-medium cursor-pointer"
                   >
                     <option value="newest">নতুন পণ্য</option>
                     <option value="price-asc">দাম কম থেকে বেশি</option>
@@ -318,7 +324,7 @@ export function Home() {
               <button
                 type="button"
                 onClick={handleResetFilters}
-                className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-amberbrand-700 hover:text-white bg-amber-50 hover:bg-amberbrand-600 border border-amber-200 px-3.5 py-1.5 rounded-xl transition"
+                className="self-start sm:self-auto inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-amberbrand-700 hover:text-white bg-amber-50 hover:bg-amberbrand-600 border border-amber-200 px-3.5 py-1.5 rounded-xl transition"
               >
                 <RotateCcw className="w-3.5 h-3.5" aria-hidden="true" />
                 ফিল্টার রিসেট
@@ -346,65 +352,73 @@ export function Home() {
             <div className="py-16 text-center bg-white rounded-2xl border border-gray-200 mt-4">
               <Cpu className="w-12 h-12 mx-auto text-gray-300 mb-3" aria-hidden="true" />
               <h3 className="text-lg font-bold text-gray-700">
-                কোনো গ্যাজেট পাওয়া যায়নি
+                কোনো পণ্য পাওয়া যায়নি
               </h3>
               <p className="text-sm text-gray-500 mt-1">
                 অন্য কোনো নাম দিয়ে খুঁজুন অথবা ফিল্টার রিসেট বাটনে ক্লিক করুন।
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5 lg:gap-6">
               {filteredProducts.map((product) => (
                 <ProductCard
                   key={product.id}
                   product={product}
                   isWishlisted={isWishlisted(product.id)}
+                  ratingSummary={ratingMap[product.id]}
                   onToggleWishlist={handleToggleWishlist}
                   onAddToCart={(p) => handleAddToCart(p, 1)}
                   onOrderNow={(p) => handleOrderNow(p, 1)}
-                  onQuickView={setSelectedProduct}
                 />
               ))}
             </div>
           )}
         </section>
 
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-            <div className="bg-white rounded-2xl p-4 border border-gray-200 flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-forest-900 text-amberbrand-400 flex items-center justify-center shrink-0">
-                <Truck className="w-5 h-5" aria-hidden="true" />
+        <section className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pb-20 md:pb-12">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 sm:gap-4">
+            <div className="bg-white rounded-2xl p-3 sm:p-4 border border-gray-200 flex items-center gap-2.5 sm:gap-3">
+              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-forest-900 text-amberbrand-400 flex items-center justify-center shrink-0">
+                <Truck className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
               </div>
-              <div>
-                <p className="font-bold text-sm text-gray-900">দ্রুত ডেলিভারি</p>
-                <p className="text-xs text-gray-600">সারা বাংলাদেশে</p>
-              </div>
-            </div>
-            <div className="bg-white rounded-2xl p-4 border border-gray-200 flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-amberbrand-500 text-white flex items-center justify-center shrink-0">
-                <HandCoins className="w-5 h-5" aria-hidden="true" />
-              </div>
-              <div>
-                <p className="font-bold text-sm text-gray-900">ক্যাশ অন ডেলিভারি</p>
-                <p className="text-xs text-gray-600">চেক করে টাকা দিন</p>
+              <div className="min-w-0">
+                <p className="font-bold text-xs sm:text-sm text-gray-900 truncate">
+                  দ্রুত ডেলিভারি
+                </p>
+                <p className="text-[11px] sm:text-xs text-gray-600">সারা বাংলাদেশে</p>
               </div>
             </div>
-            <div className="bg-white rounded-2xl p-4 border border-gray-200 flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-forest-700 text-white flex items-center justify-center shrink-0">
-                <ShieldCheck className="w-5 h-5" aria-hidden="true" />
+            <div className="bg-white rounded-2xl p-3 sm:p-4 border border-gray-200 flex items-center gap-2.5 sm:gap-3">
+              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-amberbrand-500 text-white flex items-center justify-center shrink-0">
+                <HandCoins className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
               </div>
-              <div>
-                <p className="font-bold text-sm text-gray-900">অরিজিনাল প্রোডাক্ট</p>
-                <p className="text-xs text-gray-600">ওয়ারেন্টি সাপোর্ট</p>
+              <div className="min-w-0">
+                <p className="font-bold text-xs sm:text-sm text-gray-900 truncate">
+                  ক্যাশ অন ডেলিভারি
+                </p>
+                <p className="text-[11px] sm:text-xs text-gray-600">চেক করে টাকা দিন</p>
               </div>
             </div>
-            <div className="bg-white rounded-2xl p-4 border border-gray-200 flex items-center gap-3">
-              <div className="w-11 h-11 rounded-xl bg-amberbrand-600 text-white flex items-center justify-center shrink-0">
-                <Headphones className="w-5 h-5" aria-hidden="true" />
+            <div className="bg-white rounded-2xl p-3 sm:p-4 border border-gray-200 flex items-center gap-2.5 sm:gap-3">
+              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-forest-700 text-white flex items-center justify-center shrink-0">
+                <ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
               </div>
-              <div>
-                <p className="font-bold text-sm text-gray-900">২৪/৭ সাপোর্ট</p>
-                <p className="text-xs text-gray-600">যেকোনো প্রয়োজনে</p>
+              <div className="min-w-0">
+                <p className="font-bold text-xs sm:text-sm text-gray-900 truncate">
+                  অরিজিনাল পণ্য
+                </p>
+                <p className="text-[11px] sm:text-xs text-gray-600">ওয়ারেন্টি সাপোর্ট</p>
+              </div>
+            </div>
+            <div className="bg-white rounded-2xl p-3 sm:p-4 border border-gray-200 flex items-center gap-2.5 sm:gap-3">
+              <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-amberbrand-600 text-white flex items-center justify-center shrink-0">
+                <Headphones className="w-4 h-4 sm:w-5 sm:h-5" aria-hidden="true" />
+              </div>
+              <div className="min-w-0">
+                <p className="font-bold text-xs sm:text-sm text-gray-900 truncate">
+                  ২৪/৭ সাপোর্ট
+                </p>
+                <p className="text-[11px] sm:text-xs text-gray-600">যেকোনো প্রয়োজনে</p>
               </div>
             </div>
           </div>
@@ -412,13 +426,6 @@ export function Home() {
       </main>
 
       <Footer />
-
-      <ProductModal
-        product={selectedProduct}
-        onClose={() => setSelectedProduct(null)}
-        onAddToCart={handleAddToCart}
-        onOrderNow={handleOrderNow}
-      />
 
       <CartDrawer
         open={cartOpen}
@@ -461,8 +468,9 @@ export function Home() {
       />
 
       <OrderSuccessModal
-        orderId={successOrderId}
-        onClose={() => setSuccessOrderId(null)}
+        orderId={successOrder?.orderId ?? null}
+        trackingNumber={successOrder?.trackingNumber ?? null}
+        onClose={() => setSuccessOrder(null)}
       />
     </div>
   );

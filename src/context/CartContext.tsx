@@ -11,7 +11,7 @@ import {
 import { doc, getDoc, updateDoc } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from '../lib/firebase';
 import { useAuth } from './AuthContext';
-import type { CartItem } from '../types';
+import { getCartItemKey, type CartItem } from '../types';
 
 const GUEST_CART_KEY = 'hdk_cart_guest_v1';
 
@@ -20,8 +20,8 @@ interface CartContextValue {
   totalItems: number;
   subtotal: number;
   addItem: (item: CartItem) => void;
-  updateQty: (productId: string, qty: number) => void;
-  removeItem: (productId: string) => void;
+  updateQty: (cartKeyOrProductId: string, qty: number) => void;
+  removeItem: (cartKeyOrProductId: string) => void;
   clearCart: () => void;
 }
 
@@ -33,16 +33,30 @@ function readGuestCart(): CartItem[] {
     if (!raw) return [];
     const parsed: unknown = JSON.parse(raw);
     if (!Array.isArray(parsed)) return [];
-    return parsed.filter(
-      (i): i is CartItem =>
-        Boolean(i) &&
-        typeof i === 'object' &&
-        typeof (i as CartItem).productId === 'string' &&
-        typeof (i as CartItem).name === 'string' &&
-        typeof (i as CartItem).price === 'number' &&
-        typeof (i as CartItem).qty === 'number' &&
-        typeof (i as CartItem).imageUrl === 'string',
-    );
+    return parsed
+      .filter(
+        (i): i is CartItem =>
+          Boolean(i) &&
+          typeof i === 'object' &&
+          typeof (i as CartItem).productId === 'string' &&
+          typeof (i as CartItem).name === 'string' &&
+          typeof (i as CartItem).price === 'number' &&
+          typeof (i as CartItem).qty === 'number' &&
+          typeof (i as CartItem).imageUrl === 'string',
+      )
+      .map((i) => ({
+        productId: i.productId,
+        name: i.name,
+        price: i.price,
+        qty: i.qty,
+        imageUrl: i.imageUrl,
+        ...(typeof i.selectedColor === 'string' && i.selectedColor.trim()
+          ? { selectedColor: i.selectedColor.trim() }
+          : {}),
+        ...(typeof i.selectedSize === 'string' && i.selectedSize.trim()
+          ? { selectedSize: i.selectedSize.trim() }
+          : {}),
+      }));
   } catch {
     return [];
   }
@@ -59,20 +73,23 @@ function writeGuestCart(items: CartItem[]): void {
 function mergeCartItems(base: CartItem[], incoming: CartItem[]): CartItem[] {
   const map = new Map<string, CartItem>();
   for (const item of base) {
-    map.set(item.productId, { ...item });
+    map.set(getCartItemKey(item), { ...item });
   }
   for (const item of incoming) {
-    const existing = map.get(item.productId);
+    const key = getCartItemKey(item);
+    const existing = map.get(key);
     if (existing) {
-      map.set(item.productId, {
+      map.set(key, {
         ...existing,
         qty: Math.min(99, existing.qty + item.qty),
         price: item.price,
         name: item.name,
         imageUrl: item.imageUrl,
+        selectedColor: item.selectedColor,
+        selectedSize: item.selectedSize,
       });
     } else {
-      map.set(item.productId, { ...item, qty: Math.min(99, Math.max(1, item.qty)) });
+      map.set(key, { ...item, qty: Math.min(99, Math.max(1, item.qty)) });
     }
   }
   return Array.from(map.values());
@@ -115,9 +132,10 @@ export function CartProvider({ children }: { children: ReactNode }) {
     (async () => {
       try {
         const snap = await getDoc(doc(firestore, 'users', uid));
-        const remoteCart = snap.exists() && Array.isArray(snap.data().cart)
-          ? (snap.data().cart as CartItem[])
-          : [];
+        const remoteCart =
+          snap.exists() && Array.isArray(snap.data().cart)
+            ? (snap.data().cart as CartItem[])
+            : [];
         const merged =
           guestItems.length > 0 ? mergeCartItems(remoteCart, guestItems) : remoteCart;
         setItems(merged);
@@ -143,15 +161,16 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 
   const updateQty = useCallback(
-    (productId: string, qty: number) => {
+    (cartKeyOrProductId: string, qty: number) => {
       setItems((prev) => {
+        const matches = (item: CartItem) =>
+          getCartItemKey(item) === cartKeyOrProductId ||
+          item.productId === cartKeyOrProductId;
         const next =
           qty <= 0
-            ? prev.filter((item) => item.productId !== productId)
+            ? prev.filter((item) => !matches(item))
             : prev.map((item) =>
-                item.productId === productId
-                  ? { ...item, qty: Math.min(99, qty) }
-                  : item,
+                matches(item) ? { ...item, qty: Math.min(99, qty) } : item,
               );
         persist(next);
         return next;
@@ -161,9 +180,13 @@ export function CartProvider({ children }: { children: ReactNode }) {
   );
 
   const removeItem = useCallback(
-    (productId: string) => {
+    (cartKeyOrProductId: string) => {
       setItems((prev) => {
-        const next = prev.filter((item) => item.productId !== productId);
+        const next = prev.filter(
+          (item) =>
+            getCartItemKey(item) !== cartKeyOrProductId &&
+            item.productId !== cartKeyOrProductId,
+        );
         persist(next);
         return next;
       });

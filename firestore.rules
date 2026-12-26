@@ -6,6 +6,7 @@ rules_version = '2';
 //
 // Collection: users/{userId}
 //   - uid: string (required, immutable, matches document ID)
+//   - username: string (optional, 0..40 chars)
 //   - name: string (required, 1..120 chars)
 //   - email: string (required, valid email, immutable for owner, <= 180 chars)
 //   - role: "customer" | "admin" (required, immutable for owner; admins can update OTHER users only)
@@ -20,8 +21,10 @@ rules_version = '2';
 //   - label: string (required, 1..60 chars)
 //   - bgColor: string (optional, <= 60 chars)
 //   - icon: string (required, 1..80 chars)
-//   - order: number (required, >= 0)
+//   - order: number (required, >= 0 and <= 10000)
 //   - active: bool (required)
+//   - enableColorOption: bool (optional)
+//   - enableSizeOption: bool (optional)
 //
 // Collection: products/{productId}
 //   - name: string (required, 1..160 chars)
@@ -31,6 +34,10 @@ rules_version = '2';
 //   - stock: number (required, >= 0 and <= 1000000)
 //   - description: string (required, 0..2000 chars)
 //   - imageUrl: string (required, http/https URL, <= 1000 chars)
+//   - imageUrls: list (optional, <= 15 items)
+//   - youtubeUrl: string (optional, 0..300 chars)
+//   - colors: list (optional, <= 20 items; element shape validated client-side since CEL cannot iterate lists)
+//   - sizes: list (optional, <= 20 items)
 //   - createdAt: timestamp (required, immutable)
 //
 // Collection: banners/{bannerId}
@@ -42,6 +49,7 @@ rules_version = '2';
 //
 // Collection: orders/{orderId}
 //   - orderId: string (required, 1..40 chars, e.g. "HDK-1042")
+//   - trackingNumber: string (optional, immutable, 1..40 chars)
 //   - userId: string (required, immutable, matches creator uid)
 //   - customerName: string (required, 1..120 chars)
 //   - customerPhone: string (required, 6..30 chars)
@@ -51,6 +59,16 @@ rules_version = '2';
 //   - items: list (required, 1..50 items)
 //   - totalAmount: number (required, > 0 and <= 100000000)
 //   - status: "Pending" | "Confirmed" | "Shipped" | "Delivered" | "Cancelled" (required, "Pending" on create)
+//   - statusHistory: list (optional, <= 30 entries)
+//   - courierNote: string (optional, 0..300 chars)
+//   - createdAt: timestamp (required, immutable)
+//
+// Collection: reviews/{reviewId}
+//   - productId: string (required, immutable, 1..128 chars)
+//   - userId: string (required, immutable, 1..128 chars, matches creator uid)
+//   - userName: string (required, 1..120 chars)
+//   - rating: number (required, >= 1 and <= 5)
+//   - comment: string (required, 1..1000 chars)
 //   - createdAt: timestamp (required, immutable)
 //
 // ===============================================================
@@ -115,9 +133,10 @@ service cloud.firestore {
     // ===============================================================
 
     function isValidUser(data, userId) {
-      return hasOnlyAllowedFields(['uid', 'name', 'email', 'role', 'phone', 'address', 'cart', 'wishlist', 'createdAt'])
+      return hasOnlyAllowedFields(['uid', 'username', 'name', 'email', 'role', 'phone', 'address', 'cart', 'wishlist', 'createdAt'])
         && hasRequiredFields(['uid', 'name', 'email', 'role', 'phone', 'address', 'createdAt'])
         && data.uid is string && data.uid == userId
+        && (!('username' in data) || (data.username is string && data.username.size() <= 40))
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 120
         && isValidEmail(data.email)
         && isValidRole(data.role)
@@ -129,18 +148,33 @@ service cloud.firestore {
     }
 
     function isValidCategory(data) {
-      return hasOnlyAllowedFields(['name', 'label', 'bgColor', 'icon', 'order', 'active'])
+      return hasOnlyAllowedFields(['name', 'label', 'bgColor', 'icon', 'order', 'active', 'enableColorOption', 'enableSizeOption'])
         && hasRequiredFields(['name', 'label', 'icon', 'order', 'active'])
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 80
         && data.label is string && data.label.size() >= 1 && data.label.size() <= 60
         && (!('bgColor' in data) || (data.bgColor is string && data.bgColor.size() <= 60))
         && data.icon is string && data.icon.size() >= 1 && data.icon.size() <= 80
         && data.order is number && data.order >= 0 && data.order <= 10000
-        && data.active is bool;
+        && data.active is bool
+        && (!('enableColorOption' in data) || data.enableColorOption is bool)
+        && (!('enableSizeOption' in data) || data.enableSizeOption is bool);
     }
 
     function isValidProduct(data) {
-      return hasOnlyAllowedFields(['name', 'category', 'price', 'oldPrice', 'stock', 'description', 'imageUrl', 'createdAt'])
+      return hasOnlyAllowedFields([
+          'name',
+          'category',
+          'price',
+          'oldPrice',
+          'stock',
+          'description',
+          'imageUrl',
+          'imageUrls',
+          'youtubeUrl',
+          'colors',
+          'sizes',
+          'createdAt'
+        ])
         && hasRequiredFields(['name', 'category', 'price', 'stock', 'description', 'imageUrl', 'createdAt'])
         && data.name is string && data.name.size() >= 1 && data.name.size() <= 160
         && data.category is string && data.category.size() >= 1 && data.category.size() <= 80
@@ -149,6 +183,10 @@ service cloud.firestore {
         && data.stock is number && data.stock >= 0 && data.stock <= 1000000
         && data.description is string && data.description.size() <= 2000
         && isValidHttpUrl(data.imageUrl)
+        && (!('imageUrls' in data) || (data.imageUrls is list && data.imageUrls.size() <= 15))
+        && (!('youtubeUrl' in data) || (data.youtubeUrl is string && data.youtubeUrl.size() <= 300))
+        && (!('colors' in data) || (data.colors is list && data.colors.size() <= 20))
+        && (!('sizes' in data) || (data.sizes is list && data.sizes.size() <= 20))
         && data.createdAt is timestamp;
     }
 
@@ -165,6 +203,7 @@ service cloud.firestore {
     function isValidOrder(data) {
       return hasOnlyAllowedFields([
           'orderId',
+          'trackingNumber',
           'userId',
           'customerName',
           'customerPhone',
@@ -174,6 +213,8 @@ service cloud.firestore {
           'items',
           'totalAmount',
           'status',
+          'statusHistory',
+          'courierNote',
           'createdAt'
         ])
         && hasRequiredFields([
@@ -190,6 +231,7 @@ service cloud.firestore {
           'createdAt'
         ])
         && data.orderId is string && data.orderId.size() >= 1 && data.orderId.size() <= 40
+        && (!('trackingNumber' in data) || (data.trackingNumber is string && data.trackingNumber.size() >= 1 && data.trackingNumber.size() <= 40))
         && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
         && data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 120
         && data.customerPhone is string && data.customerPhone.size() >= 6 && data.customerPhone.size() <= 30
@@ -201,6 +243,19 @@ service cloud.firestore {
         && data.items is list && data.items.size() >= 1 && data.items.size() <= 50
         && data.totalAmount is number && data.totalAmount > 0 && data.totalAmount <= 100000000
         && isValidOrderStatus(data.status)
+        && (!('statusHistory' in data) || (data.statusHistory is list && data.statusHistory.size() <= 30))
+        && (!('courierNote' in data) || (data.courierNote is string && data.courierNote.size() <= 300))
+        && data.createdAt is timestamp;
+    }
+
+    function isValidReview(data) {
+      return hasOnlyAllowedFields(['productId', 'userId', 'userName', 'rating', 'comment', 'createdAt'])
+        && hasRequiredFields(['productId', 'userId', 'userName', 'rating', 'comment', 'createdAt'])
+        && data.productId is string && data.productId.size() >= 1 && data.productId.size() <= 128
+        && data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128
+        && data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 120
+        && data.rating is number && data.rating >= 1 && data.rating <= 5
+        && data.comment is string && data.comment.size() >= 1 && data.comment.size() <= 1000
         && data.createdAt is timestamp;
     }
 
@@ -267,9 +322,24 @@ service cloud.firestore {
         && request.resource.data.status == 'Pending'
         && request.resource.data.createdAt == request.time;
       allow update: if isAdmin()
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
-        && isValidOrderStatus(request.resource.data.status);
+        && isValidOrder(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'statusHistory', 'courierNote']);
       allow delete: if isAdmin();
+    }
+
+    // Reviews: publicly readable product reviews (no PII); authors create/edit/delete own, admins moderate
+    match /reviews/{reviewId} {
+      allow read: if true;
+      allow create: if isAuthenticated()
+        && isValidReview(request.resource.data)
+        && request.resource.data.userId == request.auth.uid
+        && request.resource.data.createdAt == request.time;
+      allow update: if isAuthenticated()
+        && (resource.data.userId == request.auth.uid || isAdmin())
+        && isValidReview(request.resource.data)
+        && areImmutableFieldsUnchanged(['productId', 'userId', 'createdAt']);
+      allow delete: if isAuthenticated()
+        && (resource.data.userId == request.auth.uid || isAdmin());
     }
 
     // Default deny everything else

@@ -1,4 +1,5 @@
 import { Timestamp } from 'firebase/firestore';
+import type { Product } from '../types';
 
 export const PLACEHOLDER_PRODUCT_IMAGE =
   'https://placehold.co/600x600/0F422D/FBBF24?text=HDK+Gadget';
@@ -51,8 +52,88 @@ export function getTimestampMs(value: Timestamp | Date | string | undefined): nu
   return Number.isNaN(parsed) ? 0 : parsed;
 }
 
+const TRACKING_ALPHABET = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+function randomFromAlphabet(length: number, alphabet: string): string {
+  const bytes = new Uint8Array(length);
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < length; i += 1) {
+      bytes[i] = Math.floor(Math.random() * 256);
+    }
+  }
+  let out = '';
+  for (let i = 0; i < length; i += 1) {
+    out += alphabet[bytes[i] % alphabet.length];
+  }
+  return out;
+}
+
 export function generateOrderCode(): string {
-  const randomDigits = Math.floor(1000 + Math.random() * 9000);
-  const timeSuffix = String(Date.now()).slice(-2);
-  return `HDK-${randomDigits}${timeSuffix}`;
+  const digits = randomFromAlphabet(6, '0123456789');
+  return `HDK-${digits}`;
+}
+
+export function generateTrackingNumber(): string {
+  const now = new Date();
+  const yy = String(now.getFullYear()).slice(-2);
+  const mm = String(now.getMonth() + 1).padStart(2, '0');
+  const dd = String(now.getDate()).padStart(2, '0');
+  const suffix = randomFromAlphabet(6, TRACKING_ALPHABET);
+  return `HDK-${yy}${mm}${dd}-${suffix}`;
+}
+
+export function extractYouTubeVideoId(url?: string): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  try {
+    const parsed = new URL(trimmed);
+    const host = parsed.hostname.replace(/^www\./, '').toLowerCase();
+    if (host === 'youtu.be') {
+      const id = parsed.pathname.slice(1).split('/')[0];
+      return /^[a-zA-Z0-9_-]{6,15}$/.test(id) ? id : null;
+    }
+    if (host === 'youtube.com' || host === 'm.youtube.com' || host === 'youtube-nocookie.com') {
+      const v = parsed.searchParams.get('v');
+      if (v && /^[a-zA-Z0-9_-]{6,15}$/.test(v)) return v;
+      const parts = parsed.pathname.split('/').filter(Boolean);
+      const markerIdx = parts.findIndex((p) => p === 'embed' || p === 'shorts' || p === 'live');
+      if (markerIdx >= 0 && parts[markerIdx + 1]) {
+        const id = parts[markerIdx + 1];
+        return /^[a-zA-Z0-9_-]{6,15}$/.test(id) ? id : null;
+      }
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function getProductGallery(product: Product): string[] {
+  const list: string[] = [];
+  const pushUnique = (u?: string) => {
+    const clean = u?.trim();
+    if (!clean) return;
+    if (!list.includes(clean)) list.push(clean);
+  };
+  pushUnique(product.imageUrl);
+  for (const url of product.imageUrls ?? []) {
+    pushUnique(url);
+  }
+  for (const color of product.colors ?? []) {
+    pushUnique(color.imageUrl);
+  }
+  if (list.length === 0) {
+    list.push(PLACEHOLDER_PRODUCT_IMAGE);
+  }
+  return list;
+}
+
+export function isProductVariantRequired(product: Product): boolean {
+  return Boolean(
+    (product.colors && product.colors.length > 0) ||
+      (product.sizes && product.sizes.length > 0),
+  );
 }

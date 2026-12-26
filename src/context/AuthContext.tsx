@@ -9,10 +9,13 @@ import {
 } from 'react';
 import {
   createUserWithEmailAndPassword,
+  EmailAuthProvider,
   onAuthStateChanged,
+  reauthenticateWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
   signOut as firebaseSignOut,
+  updatePassword,
   updateProfile,
   type User,
 } from 'firebase/auth';
@@ -38,6 +41,13 @@ interface AuthContextValue {
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
   updateContactDetails: (name: string, phone: string, address: string) => Promise<void>;
+  updateAccountProfile: (data: {
+    name: string;
+    username: string;
+    phone: string;
+    address: string;
+  }) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -56,6 +66,9 @@ function normalizeAuthError(error: unknown): Error {
     }
     if (msg.includes('auth/weak-password')) {
       return new Error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+    }
+    if (msg.includes('auth/requires-recent-login')) {
+      return new Error('নিরাপত্তার জন্য আবার লগইন করে তারপর পাসওয়ার্ড পরিবর্তন করুন।');
     }
     if (msg.includes('auth/popup-closed-by-user')) {
       return new Error('Google লগইন বাতিল করা হয়েছে।');
@@ -275,6 +288,61 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user],
   );
 
+  const updateAccountProfile = useCallback(
+    async (data: {
+      name: string;
+      username: string;
+      phone: string;
+      address: string;
+    }): Promise<void> => {
+      const { db: firestore } = requireFirebase();
+      if (!user) throw new Error('প্রোফাইল আপডেট করতে লগইন করুন।');
+      const cleanName = data.name.trim();
+      const cleanUsername = data.username.trim().toLowerCase().replace(/\s+/g, '');
+      const updates = {
+        name: cleanName,
+        username: cleanUsername,
+        phone: data.phone.trim(),
+        address: data.address.trim(),
+      };
+      await updateDoc(doc(firestore, 'users', user.uid), updates);
+      if (cleanName && user.displayName !== cleanName) {
+        await updateProfile(user, { displayName: cleanName }).catch(() => {
+          // Non-fatal auth displayName sync error
+        });
+      }
+      setProfile((prev) => (prev ? { ...prev, ...updates } : prev));
+    },
+    [user],
+  );
+
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string): Promise<void> => {
+      if (!user || !user.email) {
+        throw new Error('পাসওয়ার্ড পরিবর্তন করতে লগইন করুন।');
+      }
+      const hasPasswordProvider = user.providerData.some(
+        (p) => p.providerId === 'password',
+      );
+      if (!hasPasswordProvider) {
+        throw new Error(
+          'এই অ্যাকাউন্টটি Google লগইন দিয়ে খোলা হয়েছে, তাই এখানে পাসওয়ার্ড পরিবর্তন করা যাবে না।',
+        );
+      }
+      if (newPassword.length < 6) {
+        throw new Error('নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+      }
+      try {
+        const credential = EmailAuthProvider.credential(user.email, currentPassword);
+        await reauthenticateWithCredential(user, credential);
+        await updatePassword(user, newPassword);
+      } catch (err) {
+        throw normalizeAuthError(err);
+      }
+    },
+    [user],
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -290,6 +358,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         signOut,
         refreshProfile,
         updateContactDetails,
+        updateAccountProfile,
+        changePassword,
       }}
     >
       {children}

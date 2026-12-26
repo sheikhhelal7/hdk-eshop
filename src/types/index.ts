@@ -14,12 +14,20 @@ export type OrderStatus =
 
 export type BannerType = 'main' | 'side';
 
+export interface ProductColorOption {
+  name: string;
+  hex?: string;
+  imageUrl?: string;
+}
+
 export interface CartItem {
   productId: string;
   name: string;
   price: number;
   qty: number;
   imageUrl: string;
+  selectedColor?: string;
+  selectedSize?: string;
 }
 
 export type WishlistItem = string;
@@ -27,6 +35,7 @@ export type WishlistItem = string;
 export interface UserProfile {
   uid: string;
   name: string;
+  username?: string;
   email: string;
   role: UserRole;
   phone: string;
@@ -44,18 +53,39 @@ export interface Category {
   icon: string;
   order: number;
   active: boolean;
+  enableColorOption?: boolean;
+  enableSizeOption?: boolean;
 }
 
 export interface Product {
   id: string;
   name: string;
   category: string;
-  price: number;
-  oldPrice?: number;
+  price: number; // Offer price (current payable price)
+  oldPrice?: number; // Regular/selling price (crossed out when > price)
   stock: number;
   description: string;
-  imageUrl: string;
+  imageUrl: string; // Primary cover image
+  imageUrls?: string[]; // Additional gallery images
+  youtubeUrl?: string; // Optional YouTube video link
+  colors?: ProductColorOption[];
+  sizes?: string[];
   createdAt?: Timestamp | Date | string;
+}
+
+export interface ProductReview {
+  id: string;
+  productId: string;
+  userId: string;
+  userName: string;
+  rating: number;
+  comment: string;
+  createdAt?: Timestamp | Date | string;
+}
+
+export interface ProductRatingSummary {
+  avg: number;
+  count: number;
 }
 
 export interface Banner {
@@ -67,9 +97,16 @@ export interface Banner {
   createdAt?: Timestamp | Date | string;
 }
 
+export interface OrderStatusHistoryItem {
+  status: OrderStatus;
+  at: Timestamp | Date | string;
+  note?: string;
+}
+
 export interface Order {
   id: string;
   orderId: string;
+  trackingNumber?: string;
   userId: string;
   customerName: string;
   customerPhone: string;
@@ -79,7 +116,17 @@ export interface Order {
   items: CartItem[];
   totalAmount: number;
   status: OrderStatus;
+  statusHistory?: OrderStatusHistoryItem[];
+  courierNote?: string;
   createdAt?: Timestamp | Date | string;
+}
+
+export function getCartItemKey(
+  item: Pick<CartItem, 'productId' | 'selectedColor' | 'selectedSize'>,
+): string {
+  const color = (item.selectedColor ?? '').trim().toLowerCase();
+  const size = (item.selectedSize ?? '').trim().toLowerCase();
+  return `${item.productId}__${color}__${size}`;
 }
 
 export const DELIVERY_CHARGES: Record<DeliveryArea, DeliveryCharge> = {

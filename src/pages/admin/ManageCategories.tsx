@@ -37,6 +37,8 @@ export function ManageCategories() {
   const [icon, setIcon] = useState('fa-headphones');
   const [order, setOrder] = useState('1');
   const [active, setActive] = useState(true);
+  const [enableColorOption, setEnableColorOption] = useState(false);
+  const [enableSizeOption, setEnableSizeOption] = useState(false);
 
   const loadCategories = useCallback(async () => {
     setLoading(true);
@@ -69,6 +71,8 @@ export function ManageCategories() {
     setIcon('fa-headphones');
     setOrder(String(categories.length + 1));
     setActive(true);
+    setEnableColorOption(false);
+    setEnableSizeOption(false);
   };
 
   const handleSubmit = async (e: FormEvent) => {
@@ -82,6 +86,8 @@ export function ManageCategories() {
       icon,
       order: Number.isFinite(parsedOrder) ? parsedOrder : categories.length + 1,
       active,
+      enableColorOption,
+      enableSizeOption,
     };
 
     try {
@@ -112,6 +118,9 @@ export function ManageCategories() {
     setIcon(cat.icon || 'fa-microchip');
     setOrder(String(cat.order));
     setActive(cat.active !== false);
+    setEnableColorOption(Boolean(cat.enableColorOption));
+    setEnableSizeOption(Boolean(cat.enableSizeOption));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleMove = async (index: number, direction: -1 | 1) => {
@@ -165,7 +174,7 @@ export function ManageCategories() {
 
   return (
     <div className="space-y-6">
-      <section className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6">
+      <section className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-6">
         <h2 className="text-lg font-bold text-forest-900 mb-4 pb-3 border-b border-gray-100 flex items-center gap-2">
           <FolderTree className="w-5 h-5 text-amberbrand-600" aria-hidden="true" />
           {editId ? 'ক্যাটাগরি এডিট করুন' : 'নতুন ক্যাটাগরি যোগ করুন'}
@@ -182,7 +191,7 @@ export function ManageCategories() {
               required
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="যেমন: ইয়ারবাডস ও হেডফোন"
+              placeholder="যেমন: ছেলেদের পাঞ্জাবি"
               className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-forest-700 outline-none text-sm"
             />
           </div>
@@ -197,73 +206,107 @@ export function ManageCategories() {
               required
               value={label}
               onChange={(e) => setLabel(e.target.value)}
-              placeholder="যেমন: ইয়ারবাডস"
+              placeholder="যেমন: পাঞ্জাবি"
               className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-forest-700 outline-none text-sm"
             />
           </div>
 
+          <div className="sm:col-span-2">
+            <label className="block text-xs font-bold text-gray-700 mb-2">
+              আইকন নির্বাচন করুন (পোশাক: Men, Women, Kids, Panjabi সহ)
+            </label>
+            <div className="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-6 gap-2 max-h-56 overflow-y-auto p-2 bg-gray-50 rounded-xl border border-gray-200">
+              {CATEGORY_ICON_OPTIONS.map((opt) => {
+                const selected = icon === opt.value;
+                return (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setIcon(opt.value)}
+                    className={`p-2 rounded-xl border-2 flex flex-col items-center gap-1 transition text-center ${
+                      selected
+                        ? 'border-amberbrand-500 bg-white shadow-sm'
+                        : 'border-transparent bg-white/70 hover:border-gray-300'
+                    }`}
+                  >
+                    <CategoryIcon icon={opt.value} className="w-5 h-5" />
+                    <span className="text-[10px] font-semibold text-gray-700 leading-tight line-clamp-2">
+                      {opt.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
           <div>
-            <label htmlFor="cat-icon" className="block text-xs font-bold text-gray-700 mb-1">
-              আইকন
+            <label htmlFor="cat-bg" className="block text-xs font-bold text-gray-700 mb-1">
+              টাইল ব্যাকগ্রাউন্ড
             </label>
             <select
-              id="cat-icon"
-              value={icon}
-              onChange={(e) => setIcon(e.target.value)}
+              id="cat-bg"
+              value={bgColor}
+              onChange={(e) => setBgColor(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white outline-none text-sm"
             >
-              {CATEGORY_ICON_OPTIONS.map((opt) => (
+              {CATEGORY_BG_OPTIONS.map((opt) => (
                 <option key={opt.value} value={opt.value}>
-                  {opt.label} ({opt.value})
+                  {opt.label}
                 </option>
               ))}
             </select>
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label htmlFor="cat-bg" className="block text-xs font-bold text-gray-700 mb-1">
-                টাইল ব্যাকগ্রাউন্ড
-              </label>
-              <select
-                id="cat-bg"
-                value={bgColor}
-                onChange={(e) => setBgColor(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 bg-white outline-none text-sm"
-              >
-                {CATEGORY_BG_OPTIONS.map((opt) => (
-                  <option key={opt.value} value={opt.value}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div>
-              <label htmlFor="cat-order" className="block text-xs font-bold text-gray-700 mb-1">
-                ক্রম
-              </label>
-              <input
-                id="cat-order"
-                type="number"
-                min="0"
-                value={order}
-                onChange={(e) => setOrder(e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 outline-none text-sm tabular-nums"
-              />
-            </div>
+          <div>
+            <label htmlFor="cat-order" className="block text-xs font-bold text-gray-700 mb-1">
+              ক্রম
+            </label>
+            <input
+              id="cat-order"
+              type="number"
+              min="0"
+              value={order}
+              onChange={(e) => setOrder(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 outline-none text-sm tabular-nums"
+            />
           </div>
 
-          <div className="sm:col-span-2 flex items-center justify-between flex-wrap gap-3">
-            <label className="inline-flex items-center gap-2 text-sm font-semibold text-gray-800 cursor-pointer">
-              <input
-                type="checkbox"
-                checked={active}
-                onChange={(e) => setActive(e.target.checked)}
-                className="w-4 h-4 accent-forest-900"
-              />
-              স্টোরফ্রন্টে সক্রিয় রাখুন
-            </label>
-            <div className={`w-12 h-12 rounded-xl ${bgColor} flex items-center justify-center border border-gray-200`}>
+          <div className="sm:col-span-2 bg-gray-50 border border-gray-200 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-4">
+              <label className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={active}
+                  onChange={(e) => setActive(e.target.checked)}
+                  className="w-4 h-4 accent-forest-900"
+                />
+                সক্রিয় রাখুন
+              </label>
+
+              <label className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={enableColorOption}
+                  onChange={(e) => setEnableColorOption(e.target.checked)}
+                  className="w-4 h-4 accent-amberbrand-600"
+                />
+                কালার অপশন চালু
+              </label>
+
+              <label className="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-gray-800 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={enableSizeOption}
+                  onChange={(e) => setEnableSizeOption(e.target.checked)}
+                  className="w-4 h-4 accent-amberbrand-600"
+                />
+                সাইজ অপশন চালু
+              </label>
+            </div>
+
+            <div
+              className={`w-11 h-11 rounded-xl ${bgColor} flex items-center justify-center border border-gray-200 shrink-0`}
+            >
               <CategoryIcon icon={icon} className="w-6 h-6" />
             </div>
           </div>
@@ -290,7 +333,7 @@ export function ManageCategories() {
         </form>
       </section>
 
-      <section className="bg-white rounded-2xl border border-gray-200 p-5">
+      <section className="bg-white rounded-2xl border border-gray-200 p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
           <h3 className="text-base font-bold text-forest-900">সকল ক্যাটাগরি</h3>
           {categories.length === 0 && !loading && (
@@ -323,7 +366,7 @@ export function ManageCategories() {
             {categories.map((cat, idx) => (
               <div
                 key={cat.id}
-                className="flex items-center gap-3 bg-gray-50 p-3 rounded-xl border border-gray-200"
+                className="flex flex-wrap sm:flex-nowrap items-center gap-3 bg-gray-50 p-3 rounded-xl border border-gray-200"
               >
                 <div
                   className={`w-11 h-11 rounded-xl ${
@@ -333,13 +376,23 @@ export function ManageCategories() {
                   <CategoryIcon icon={cat.icon} className="w-5 h-5" />
                 </div>
                 <div className="flex-grow min-w-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
                     <h4 className="font-bold text-sm text-gray-900 truncate">
                       {cat.name}
                     </h4>
                     {!cat.active && (
-                      <span className="text-[11px] bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full font-semibold">
+                      <span className="text-[10px] bg-gray-200 text-gray-700 px-2 py-0.5 rounded-full font-semibold">
                         নিষ্ক্রিয়
+                      </span>
+                    )}
+                    {cat.enableColorOption && (
+                      <span className="text-[10px] bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full font-bold">
+                        কালার
+                      </span>
+                    )}
+                    {cat.enableSizeOption && (
+                      <span className="text-[10px] bg-amber-100 text-amberbrand-700 px-2 py-0.5 rounded-full font-bold">
+                        সাইজ
                       </span>
                     )}
                   </div>
@@ -347,7 +400,7 @@ export function ManageCategories() {
                     লেবেল: {cat.label} — ক্রম: {cat.order}
                   </p>
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
+                <div className="flex items-center gap-1 shrink-0 ml-auto">
                   <button
                     type="button"
                     disabled={idx === 0}

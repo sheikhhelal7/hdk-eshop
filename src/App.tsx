@@ -6,6 +6,7 @@ import { ToastProvider } from './context/ToastContext';
 import { Toast } from './components/Toast';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { Home } from './pages/Home';
+import { ProductDetail } from './pages/ProductDetail';
 import { Login } from './pages/Login';
 import { AdminLogin } from './pages/AdminLogin';
 import { MyOrders } from './pages/MyOrders';
@@ -15,6 +16,7 @@ import { ManageProducts } from './pages/admin/ManageProducts';
 import { ManageCategories } from './pages/admin/ManageCategories';
 import { ManageBanners } from './pages/admin/ManageBanners';
 import { ManageAdmins } from './pages/admin/ManageAdmins';
+import { AdminProfile } from './pages/admin/AdminProfile';
 
 export function App() {
   return (
@@ -25,6 +27,7 @@ export function App() {
             <WishlistProvider>
               <Routes>
                 <Route path="/" element={<Home />} />
+                <Route path="/product/:id" element={<ProductDetail />} />
                 <Route path="/login" element={<Login />} />
                 <Route path="/admin-login" element={<AdminLogin />} />
                 <Route
@@ -48,6 +51,7 @@ export function App() {
                   <Route path="categories" element={<ManageCategories />} />
                   <Route path="banners" element={<ManageBanners />} />
                   <Route path="admins" element={<ManageAdmins />} />
+                  <Route path="settings" element={<AdminProfile />} />
                 </Route>
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Routes>
