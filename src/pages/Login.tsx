@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { AlertCircle, ArrowLeft, Loader2, UserRound } from 'lucide-react';
 import { Header } from '../components/Header';
@@ -11,7 +11,7 @@ interface LocationState {
 }
 
 export function Login() {
-  const { signInWithEmail, signUpWithEmail, signInWithGoogle, isConfigured } =
+  const { user, loading, signInWithEmail, signUpWithEmail, signInWithGoogle, isConfigured } =
     useAuth();
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -26,13 +26,31 @@ export function Login() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
+  useEffect(() => {
+    if (!loading && user) {
+      let target = redirectTo;
+      try {
+        const stored = window.sessionStorage.getItem('hdk_auth_redirect_to');
+        if (stored) {
+          target = stored;
+          window.sessionStorage.removeItem('hdk_auth_redirect_to');
+        }
+      } catch {
+        // Ignore storage errors
+      }
+      navigate(target, { replace: true });
+    }
+  }, [user, loading, navigate, redirectTo]);
+
   const handleGoogle = async () => {
     setError('');
     setBusy(true);
     try {
-      await signInWithGoogle();
-      showToast('Google দিয়ে সফলভাবে লগইন হয়েছে!');
-      navigate(redirectTo, { replace: true });
+      const signedIn = await signInWithGoogle(redirectTo);
+      if (signedIn) {
+        showToast('Google দিয়ে সফলভাবে লগইন হয়েছে!');
+        navigate(redirectTo, { replace: true });
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Google লগইন ব্যর্থ হয়েছে।');
     } finally {

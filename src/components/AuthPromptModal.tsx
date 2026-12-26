@@ -42,9 +42,11 @@ export function AuthPromptModal({
     setError('');
     setBusy(true);
     try {
-      await signInWithGoogle();
-      showToast('Google দিয়ে সফলভাবে লগইন হয়েছে!');
-      onAuthenticated();
+      const signedIn = await signInWithGoogle(window.location.pathname);
+      if (signedIn) {
+        showToast('Google দিয়ে সফলভাবে লগইন হয়েছে!');
+        onAuthenticated();
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Google লগইন ব্যর্থ হয়েছে।');
     } finally {

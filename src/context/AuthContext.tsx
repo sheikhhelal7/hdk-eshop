@@ -10,10 +10,12 @@ import {
 import {
   createUserWithEmailAndPassword,
   EmailAuthProvider,
+  getRedirectResult,
   onAuthStateChanged,
   reauthenticateWithCredential,
   signInWithEmailAndPassword,
   signInWithPopup,
+  signInWithRedirect,
   signOut as firebaseSignOut,
   updatePassword,
   updateProfile,
@@ -23,6 +25,8 @@ import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firest
 import { auth, db, isFirebaseConfigured, requireFirebase } from '../lib/firebase';
 import { formatCustomerAddress } from '../lib/format';
 import type { CustomerAddress, DeliveryArea, UserProfile } from '../types';
+
+const REDIRECT_TARGET_KEY = 'hdk_auth_redirect_to';
 
 interface AuthContextValue {
   user: User | null;
@@ -37,7 +41,7 @@ interface AuthContextValue {
     password: string,
     phone?: string,
   ) => Promise<UserProfile>;
-  signInWithGoogle: () => Promise<UserProfile>;
+  signInWithGoogle: (redirectTo?: string) => Promise<UserProfile | null>;
   signInAdmin: (email: string, password: string) => Promise<UserProfile>;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
@@ -81,8 +85,13 @@ function normalizeAuthError(error: unknown): Error {
     if (msg.includes('auth/requires-recent-login')) {
       return new Error('নিরাপত্তার জন্য আবার লগইন করে তারপর পাসওয়ার্ড পরিবর্তন করুন।');
     }
-    if (msg.includes('auth/popup-closed-by-user')) {
+    if (msg.includes('auth/popup-closed-by-user') || msg.includes('auth/cancelled-popup-request')) {
       return new Error('Google লগইন বাতিল করা হয়েছে।');
+    }
+    if (msg.includes('auth/popup-blocked')) {
+      return new Error(
+        'ব্রাউজার পপ-আপ ব্লক করেছে। অনুগ্রহ করে এই সাইটের জন্য পপ-আপ চালু করুন অথবা Chrome/Safari ব্রাউজার থেকে চেষ্টা করুন।',
+      );
     }
     if (msg.includes('auth/unauthorized-domain')) {
       return new Error('এই ডোমেইনটি Firebase Authorized Domains-এ যুক্ত করা হয়নি।');
@@ -161,6 +170,19 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       return;
     }
 
+    // Complete Google redirect sign-in if the browser used redirect fallback
+    getRedirectResult(auth)
+      .then(async (result) => {
+        if (result?.user) {
+          const loaded = await ensureUserProfile(result.user);
+          setUser(result.user);
+          setProfile(loaded);
+        }
+      })
+      .catch(() => {
+        // Non-fatal; user can retry sign-in
+      });
+
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
       if (nextUser) {
@@ -229,18 +251,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [],
   );
 
-  const signInWithGoogle = useCallback(async (): Promise<UserProfile> => {
-    try {
+  const signInWithGoogle = useCallback(
+    async (redirectTo?: string): Promise<UserProfile | null> => {
       const { auth: firebaseAuth, googleProvider: provider } = requireFirebase();
-      const credential = await signInWithPopup(firebaseAuth, provider);
-      const loaded = await ensureUserProfile(credential.user);
-      setUser(credential.user);
-      setProfile(loaded);
-      return loaded;
-    } catch (err) {
-      throw normalizeAuthError(err);
-    }
-  }, []);
+      try {
+        const credential = await signInWithPopup(firebaseAuth, provider);
+        const loaded = await ensureUserProfile(credential.user);
+        setUser(credential.user);
+        setProfile(loaded);
+        return loaded;
+      } catch (err) {
+        const msg = err instanceof Error ? err.message : '';
+        if (
+          msg.includes('auth/popup-blocked') ||
+          msg.includes('auth/operation-not-supported-in-this-environment')
+        ) {
+          try {
+            if (redirectTo) {
+              window.sessionStorage.setItem(REDIRECT_TARGET_KEY, redirectTo);
+            }
+          } catch {
+            // Ignore sessionStorage restrictions
+          }
+          await signInWithRedirect(firebaseAuth, provider);
+          return null;
+        }
+        throw normalizeAuthError(err);
+      }
+    },
+    [],
+  );
 
   const signInAdmin = useCallback(
     async (email: string, password: string): Promise<UserProfile> => {
