@@ -53,6 +53,12 @@ export function Footer() {
             </p>
             <div className="mt-3 flex items-center justify-center md:justify-start gap-4 text-xs">
               <Link
+                to="/profile"
+                className="text-emerald-200 hover:text-amberbrand-400 underline-offset-4 hover:underline transition"
+              >
+                আমার প্রোফাইল
+              </Link>
+              <Link
                 to="/orders"
                 className="text-emerald-200 hover:text-amberbrand-400 underline-offset-4 hover:underline transition"
               >

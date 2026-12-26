@@ -32,6 +32,15 @@ export interface CartItem {
 
 export type WishlistItem = string;
 
+export interface CustomerAddress {
+  recipientName?: string;
+  phone?: string;
+  street: string;
+  area?: string;
+  district?: string;
+  postalCode?: string;
+}
+
 export interface UserProfile {
   uid: string;
   name: string;
@@ -39,7 +48,12 @@ export interface UserProfile {
   email: string;
   role: UserRole;
   phone: string;
+  altPhone?: string;
   address: string;
+  homeAddress?: CustomerAddress;
+  billingAddress?: CustomerAddress;
+  billingSameAsHome?: boolean;
+  defaultDeliveryArea?: DeliveryArea;
   cart?: CartItem[];
   wishlist?: WishlistItem[];
   createdAt?: Timestamp | Date | string;

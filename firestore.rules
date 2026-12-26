@@ -11,7 +11,12 @@ rules_version = '2';
 //   - email: string (required, valid email, immutable for owner, <= 180 chars)
 //   - role: "customer" | "admin" (required, immutable for owner; admins can update OTHER users only)
 //   - phone: string (required, 0..30 chars)
+//   - altPhone: string (optional, 0..30 chars)
 //   - address: string (required, 0..400 chars)
+//   - homeAddress: map (optional; required: street <= 220; optional: recipientName <= 120, phone <= 30, area <= 80, district <= 80, postalCode <= 20)
+//   - billingAddress: map (optional; same shape as homeAddress)
+//   - billingSameAsHome: bool (optional)
+//   - defaultDeliveryArea: "Inside Dhaka" | "Outside Dhaka" (optional)
 //   - cart: list (optional, <= 100 items)
 //   - wishlist: list (optional, <= 100 product IDs)
 //   - createdAt: timestamp (required, immutable)
@@ -132,8 +137,36 @@ service cloud.firestore {
     // Domain Validators
     // ===============================================================
 
+    function isValidAddress(addr) {
+      return addr is map
+        && addr.keys().hasOnly(['recipientName', 'phone', 'street', 'area', 'district', 'postalCode'])
+        && addr.keys().hasAll(['street'])
+        && addr.street is string && addr.street.size() <= 220
+        && (!('recipientName' in addr) || (addr.recipientName is string && addr.recipientName.size() <= 120))
+        && (!('phone' in addr) || (addr.phone is string && addr.phone.size() <= 30))
+        && (!('area' in addr) || (addr.area is string && addr.area.size() <= 80))
+        && (!('district' in addr) || (addr.district is string && addr.district.size() <= 80))
+        && (!('postalCode' in addr) || (addr.postalCode is string && addr.postalCode.size() <= 20));
+    }
+
     function isValidUser(data, userId) {
-      return hasOnlyAllowedFields(['uid', 'username', 'name', 'email', 'role', 'phone', 'address', 'cart', 'wishlist', 'createdAt'])
+      return hasOnlyAllowedFields([
+          'uid',
+          'username',
+          'name',
+          'email',
+          'role',
+          'phone',
+          'altPhone',
+          'address',
+          'homeAddress',
+          'billingAddress',
+          'billingSameAsHome',
+          'defaultDeliveryArea',
+          'cart',
+          'wishlist',
+          'createdAt'
+        ])
         && hasRequiredFields(['uid', 'name', 'email', 'role', 'phone', 'address', 'createdAt'])
         && data.uid is string && data.uid == userId
         && (!('username' in data) || (data.username is string && data.username.size() <= 40))
@@ -141,7 +174,12 @@ service cloud.firestore {
         && isValidEmail(data.email)
         && isValidRole(data.role)
         && data.phone is string && data.phone.size() <= 30
+        && (!('altPhone' in data) || (data.altPhone is string && data.altPhone.size() <= 30))
         && data.address is string && data.address.size() <= 400
+        && (!('homeAddress' in data) || isValidAddress(data.homeAddress))
+        && (!('billingAddress' in data) || isValidAddress(data.billingAddress))
+        && (!('billingSameAsHome' in data) || data.billingSameAsHome is bool)
+        && (!('defaultDeliveryArea' in data) || (data.defaultDeliveryArea is string && data.defaultDeliveryArea in ['Inside Dhaka', 'Outside Dhaka']))
         && (!('cart' in data) || (data.cart is list && data.cart.size() <= 100))
         && (!('wishlist' in data) || (data.wishlist is list && data.wishlist.size() <= 100))
         && data.createdAt is timestamp;

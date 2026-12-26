@@ -10,6 +10,7 @@ import { ProductDetail } from './pages/ProductDetail';
 import { Login } from './pages/Login';
 import { AdminLogin } from './pages/AdminLogin';
 import { MyOrders } from './pages/MyOrders';
+import { CustomerProfile } from './pages/CustomerProfile';
 import { AdminLayout } from './pages/admin/AdminLayout';
 import { ManageOrders } from './pages/admin/ManageOrders';
 import { ManageProducts } from './pages/admin/ManageProducts';
@@ -35,6 +36,14 @@ export function App() {
                   element={
                     <ProtectedRoute requiredRole="customer">
                       <MyOrders />
+                    </ProtectedRoute>
+                  }
+                />
+                <Route
+                  path="/profile"
+                  element={
+                    <ProtectedRoute requiredRole="customer">
+                      <CustomerProfile />
                     </ProtectedRoute>
                   }
                 />

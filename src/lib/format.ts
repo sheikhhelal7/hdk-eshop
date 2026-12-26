@@ -1,5 +1,5 @@
 import { Timestamp } from 'firebase/firestore';
-import type { Product } from '../types';
+import type { CustomerAddress, Product } from '../types';
 
 export const PLACEHOLDER_PRODUCT_IMAGE =
   'https://placehold.co/600x600/0F422D/FBBF24?text=HDK+Gadget';
@@ -136,4 +136,12 @@ export function isProductVariantRequired(product: Product): boolean {
     (product.colors && product.colors.length > 0) ||
       (product.sizes && product.sizes.length > 0),
   );
+}
+
+export function formatCustomerAddress(addr?: CustomerAddress): string {
+  if (!addr) return '';
+  return [addr.street, addr.area, addr.district, addr.postalCode]
+    .map((part) => (part ?? '').trim())
+    .filter(Boolean)
+    .join(', ');
 }

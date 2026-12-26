@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ArrowLeft, Copy, Loader2, Package, Printer } from 'lucide-react';
+import { ArrowLeft, Copy, Loader2, Package, Printer, UserCircle2 } from 'lucide-react';
 import { Header } from '../components/Header';
 import { Footer } from '../components/Footer';
 import { PrintableInvoice } from '../components/PrintableInvoice';
@@ -74,13 +74,22 @@ export function MyOrders() {
               আপনার পূর্ববর্তী ও চলমান অর্ডারের বর্তমান অবস্থা ও ট্র্যাকিং নম্বর দেখুন
             </p>
           </div>
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-forest-900 bg-white border border-gray-200 hover:border-forest-700 px-3.5 py-2 rounded-xl transition"
-          >
-            <ArrowLeft className="w-4 h-4" aria-hidden="true" />
-            দোকানে ফিরুন
-          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to="/profile"
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-amberbrand-700 bg-amber-50 border border-amber-200 hover:bg-amber-100 px-3.5 py-2 rounded-xl transition"
+            >
+              <UserCircle2 className="w-4 h-4" aria-hidden="true" />
+              প্রোফাইল ও ঠিকানা
+            </Link>
+            <Link
+              to="/"
+              className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-forest-900 bg-white border border-gray-200 hover:border-forest-700 px-3.5 py-2 rounded-xl transition"
+            >
+              <ArrowLeft className="w-4 h-4" aria-hidden="true" />
+              দোকানে ফিরুন
+            </Link>
+          </div>
         </div>
 
         {loading ? (

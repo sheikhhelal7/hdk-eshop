@@ -8,6 +8,7 @@ import {
   ShoppingCart,
   Truck,
   User,
+  UserCircle2,
 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useCart } from '../context/CartContext';
@@ -105,7 +106,7 @@ export function Header({
                 onClick={onOpenTrackOrder}
                 aria-label="অর্ডার ট্র্যাক"
                 title="অর্ডার ট্র্যাক"
-                className="flex flex-col items-center justify-center min-w-[36px] min-h-[36px] text-gray-700 hover:text-amberbrand-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-700 rounded-lg p-1"
+                className={`${user ? 'hidden sm:flex' : 'flex'} flex-col items-center justify-center min-w-[36px] min-h-[36px] text-gray-700 hover:text-amberbrand-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-700 rounded-lg p-1`}
               >
                 <Truck className="w-5 h-5" aria-hidden="true" />
                 <span className="hidden sm:inline text-[11px] font-semibold mt-0.5 whitespace-nowrap">
@@ -181,6 +182,17 @@ export function Header({
                     </span>
                   </Link>
                 )}
+                <Link
+                  to="/profile"
+                  aria-label="প্রোফাইল"
+                  title="আমার প্রোফাইল"
+                  className="flex flex-col items-center justify-center min-w-[36px] min-h-[36px] text-forest-900 hover:text-amberbrand-600 transition focus:outline-none focus-visible:ring-2 focus-visible:ring-forest-700 rounded-lg p-1"
+                >
+                  <UserCircle2 className="w-5 h-5" aria-hidden="true" />
+                  <span className="hidden sm:inline text-[11px] font-bold mt-0.5 whitespace-nowrap">
+                    প্রোফাইল
+                  </span>
+                </Link>
                 <button
                   type="button"
                   onClick={handleSignOut}

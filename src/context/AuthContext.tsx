@@ -21,7 +21,8 @@ import {
 } from 'firebase/auth';
 import { doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
 import { auth, db, isFirebaseConfigured, requireFirebase } from '../lib/firebase';
-import type { UserProfile } from '../types';
+import { formatCustomerAddress } from '../lib/format';
+import type { CustomerAddress, DeliveryArea, UserProfile } from '../types';
 
 interface AuthContextValue {
   user: User | null;
@@ -46,6 +47,16 @@ interface AuthContextValue {
     username: string;
     phone: string;
     address: string;
+  }) => Promise<void>;
+  updateCustomerProfile: (data: {
+    name: string;
+    username: string;
+    phone: string;
+    altPhone: string;
+    defaultDeliveryArea: DeliveryArea;
+    homeAddress: CustomerAddress;
+    billingAddress?: CustomerAddress;
+    billingSameAsHome: boolean;
   }) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
 }
@@ -316,6 +327,72 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user],
   );
 
+  const updateCustomerProfile = useCallback(
+    async (data: {
+      name: string;
+      username: string;
+      phone: string;
+      altPhone: string;
+      defaultDeliveryArea: DeliveryArea;
+      homeAddress: CustomerAddress;
+      billingAddress?: CustomerAddress;
+      billingSameAsHome: boolean;
+    }): Promise<void> => {
+      const { db: firestore } = requireFirebase();
+      if (!user) throw new Error('প্রোফাইল আপডেট করতে লগইন করুন।');
+
+      const sanitizeAddress = (addr?: CustomerAddress): CustomerAddress => {
+        const cleaned: CustomerAddress = {
+          street: (addr?.street ?? '').trim().slice(0, 220),
+        };
+        const recipientName = (addr?.recipientName ?? '').trim().slice(0, 120);
+        const phone = (addr?.phone ?? '').trim().slice(0, 30);
+        const area = (addr?.area ?? '').trim().slice(0, 80);
+        const district = (addr?.district ?? '').trim().slice(0, 80);
+        const postalCode = (addr?.postalCode ?? '').trim().slice(0, 20);
+        if (recipientName) cleaned.recipientName = recipientName;
+        if (phone) cleaned.phone = phone;
+        if (area) cleaned.area = area;
+        if (district) cleaned.district = district;
+        if (postalCode) cleaned.postalCode = postalCode;
+        return cleaned;
+      };
+
+      const cleanName = data.name.trim().slice(0, 120);
+      const cleanUsername = data.username
+        .trim()
+        .toLowerCase()
+        .replace(/\s+/g, '')
+        .slice(0, 40);
+      const cleanHome = sanitizeAddress(data.homeAddress);
+      const cleanBilling = data.billingSameAsHome
+        ? cleanHome
+        : sanitizeAddress(data.billingAddress);
+      const flatAddress = formatCustomerAddress(cleanHome).slice(0, 400);
+
+      const updates = {
+        name: cleanName,
+        username: cleanUsername,
+        phone: data.phone.trim().slice(0, 30),
+        altPhone: data.altPhone.trim().slice(0, 30),
+        address: flatAddress,
+        homeAddress: cleanHome,
+        billingAddress: cleanBilling,
+        billingSameAsHome: data.billingSameAsHome,
+        defaultDeliveryArea: data.defaultDeliveryArea,
+      };
+
+      await updateDoc(doc(firestore, 'users', user.uid), updates);
+      if (cleanName && user.displayName !== cleanName) {
+        await updateProfile(user, { displayName: cleanName }).catch(() => {
+          // Non-fatal auth displayName sync error
+        });
+      }
+      setProfile((prev) => (prev ? { ...prev, ...updates } : prev));
+    },
+    [user],
+  );
+
   const changePassword = useCallback(
     async (currentPassword: string, newPassword: string): Promise<void> => {
       if (!user || !user.email) {
@@ -359,6 +436,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         refreshProfile,
         updateContactDetails,
         updateAccountProfile,
+        updateCustomerProfile,
         changePassword,
       }}
     >

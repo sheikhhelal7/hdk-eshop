@@ -1,8 +1,14 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { AlertCircle, ClipboardCheck, Loader2, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { AlertCircle, ClipboardCheck, Home, Loader2, ReceiptText, X } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { createOrder } from '../lib/firestoreQueries';
-import { formatBDT, generateOrderCode, generateTrackingNumber } from '../lib/format';
+import {
+  formatBDT,
+  formatCustomerAddress,
+  generateOrderCode,
+  generateTrackingNumber,
+} from '../lib/format';
 import {
   DELIVERY_CHARGES,
   getCartItemKey,
@@ -35,16 +41,38 @@ export function CheckoutModal({
   const [phone, setPhone] = useState('');
   const [address, setAddress] = useState('');
   const [deliveryArea, setDeliveryArea] = useState<DeliveryArea>('Inside Dhaka');
+  const [addressSource, setAddressSource] = useState<'home' | 'billing'>('home');
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
+  const formattedHome = formatCustomerAddress(profile?.homeAddress) || profile?.address || '';
+  const formattedBilling = formatCustomerAddress(profile?.billingAddress);
+  const hasSeparateBilling = Boolean(
+    profile?.billingSameAsHome === false && formattedBilling,
+  );
+
+  const applySavedAddress = (source: 'home' | 'billing') => {
+    setAddressSource(source);
+    if (source === 'billing' && hasSeparateBilling) {
+      setName(profile?.billingAddress?.recipientName || profile?.name || user?.displayName || '');
+      setPhone(profile?.billingAddress?.phone || profile?.phone || '');
+      setAddress(formattedBilling);
+    } else {
+      setName(profile?.homeAddress?.recipientName || profile?.name || user?.displayName || '');
+      setPhone(profile?.homeAddress?.phone || profile?.phone || '');
+      setAddress(formattedHome);
+    }
+  };
+
   useEffect(() => {
     if (!open) return;
-    setName(profile?.name || user?.displayName || '');
-    setPhone(profile?.phone || '');
-    setAddress(profile?.address || '');
+    setAddressSource('home');
+    setName(profile?.homeAddress?.recipientName || profile?.name || user?.displayName || '');
+    setPhone(profile?.homeAddress?.phone || profile?.phone || '');
+    setAddress(formattedHome);
+    setDeliveryArea(profile?.defaultDeliveryArea || 'Inside Dhaka');
     setError('');
-  }, [open, profile, user]);
+  }, [open, profile, user, formattedHome]);
 
   useEffect(() => {
     if (!open) return;
@@ -89,9 +117,11 @@ export function CheckoutModal({
         totalAmount: grandTotal,
       });
 
-      await updateContactDetails(name, phone, address).catch(() => {
-        // Non-fatal profile sync error
-      });
+      if (!profile?.homeAddress?.street && addressSource === 'home') {
+        await updateContactDetails(name, phone, address).catch(() => {
+          // Non-fatal profile sync error
+        });
+      }
 
       onOrderSuccess({ orderId, trackingNumber }, isFromCart);
     } catch (err) {
@@ -172,6 +202,48 @@ export function CheckoutModal({
                 </div>
               ))}
             </div>
+          </div>
+
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            {hasSeparateBilling ? (
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => applySavedAddress('home')}
+                  className={`inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-lg border transition ${
+                    addressSource === 'home'
+                      ? 'bg-forest-900 text-white border-forest-900'
+                      : 'bg-white text-gray-700 border-gray-300 hover:border-forest-700'
+                  }`}
+                >
+                  <Home className="w-3.5 h-3.5" aria-hidden="true" />
+                  হোম ঠিকানা
+                </button>
+                <button
+                  type="button"
+                  onClick={() => applySavedAddress('billing')}
+                  className={`inline-flex items-center gap-1 text-xs font-bold px-3 py-1.5 rounded-lg border transition ${
+                    addressSource === 'billing'
+                      ? 'bg-forest-900 text-white border-forest-900'
+                      : 'bg-white text-gray-700 border-gray-300 hover:border-forest-700'
+                  }`}
+                >
+                  <ReceiptText className="w-3.5 h-3.5" aria-hidden="true" />
+                  বিলিং ঠিকানা
+                </button>
+              </div>
+            ) : (
+              <span className="text-xs font-semibold text-gray-500">
+                ডেলিভারি তথ্য
+              </span>
+            )}
+            <Link
+              to="/profile"
+              onClick={onClose}
+              className="text-xs font-bold text-amberbrand-600 hover:text-forest-900 underline underline-offset-2"
+            >
+              প্রোফাইলে ঠিকানা পরিবর্তন →
+            </Link>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
