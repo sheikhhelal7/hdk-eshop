@@ -11,6 +11,7 @@ import {
   createUserWithEmailAndPassword,
   EmailAuthProvider,
   getRedirectResult,
+  linkWithCredential,
   onAuthStateChanged,
   reauthenticateWithCredential,
   signInWithEmailAndPassword,
@@ -34,6 +35,7 @@ interface AuthContextValue {
   loading: boolean;
   isAdmin: boolean;
   isConfigured: boolean;
+  hasPasswordProvider: boolean;
   signInWithEmail: (email: string, password: string) => Promise<UserProfile>;
   signUpWithEmail: (
     name: string,
@@ -63,6 +65,7 @@ interface AuthContextValue {
     billingSameAsHome: boolean;
   }) => Promise<void>;
   changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  setPasswordForGoogleAccount: (newPassword: string) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -82,8 +85,17 @@ function normalizeAuthError(error: unknown): Error {
     if (msg.includes('auth/weak-password')) {
       return new Error('পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
     }
+    if (
+      msg.includes('auth/provider-already-linked') ||
+      msg.includes('auth/credential-already-in-use') ||
+      msg.includes('auth/email-already-in-use')
+    ) {
+      return new Error(
+        'এই ইমেইলে ইতিমধ্যেই একটি পাসওয়ার্ড অ্যাকাউন্ট রয়েছে। নিরাপত্তার জন্য পাসওয়ার্ড পরিবর্তন করা হয়নি।',
+      );
+    }
     if (msg.includes('auth/requires-recent-login')) {
-      return new Error('নিরাপত্তার জন্য আবার লগইন করে তারপর পাসওয়ার্ড পরিবর্তন করুন।');
+      return new Error('নিরাপত্তার জন্য আবার লগইন করে তারপর চেষ্টা করুন।');
     }
     if (msg.includes('auth/popup-closed-by-user') || msg.includes('auth/cancelled-popup-request')) {
       return new Error('Google লগইন বাতিল করা হয়েছে।');
@@ -150,8 +162,15 @@ async function ensureUserProfile(
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [hasPasswordProvider, setHasPasswordProvider] = useState(false);
   const [loading, setLoading] = useState<boolean>(isFirebaseConfigured);
   const isSigningUpRef = useRef(false);
+
+  const syncPasswordProvider = useCallback((nextUser: User | null) => {
+    setHasPasswordProvider(
+      Boolean(nextUser?.providerData.some((p) => p.providerId === 'password')),
+    );
+  }, []);
 
   const loadProfile = useCallback(async (firebaseUser: User): Promise<UserProfile | null> => {
     try {
@@ -176,6 +195,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         if (result?.user) {
           const loaded = await ensureUserProfile(result.user);
           setUser(result.user);
+          syncPasswordProvider(result.user);
           setProfile(loaded);
         }
       })
@@ -185,6 +205,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     const unsubscribe = onAuthStateChanged(auth, async (nextUser) => {
       setUser(nextUser);
+      syncPasswordProvider(nextUser);
       if (nextUser) {
         if (isSigningUpRef.current) {
           return;
@@ -210,13 +231,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         );
         const loaded = await ensureUserProfile(credential.user);
         setUser(credential.user);
+        syncPasswordProvider(credential.user);
         setProfile(loaded);
         return loaded;
       } catch (err) {
         throw normalizeAuthError(err);
       }
     },
-    [],
+    [syncPasswordProvider],
   );
 
   const signUpWithEmail = useCallback(
@@ -239,6 +261,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         const loaded = await ensureUserProfile(credential.user, { name, phone });
         setUser(credential.user);
+        syncPasswordProvider(credential.user);
         setProfile(loaded);
         setLoading(false);
         return loaded;
@@ -248,7 +271,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         isSigningUpRef.current = false;
       }
     },
-    [],
+    [syncPasswordProvider],
   );
 
   const signInWithGoogle = useCallback(
@@ -258,6 +281,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         const credential = await signInWithPopup(firebaseAuth, provider);
         const loaded = await ensureUserProfile(credential.user);
         setUser(credential.user);
+        syncPasswordProvider(credential.user);
         setProfile(loaded);
         return loaded;
       } catch (err) {
@@ -279,7 +303,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         throw normalizeAuthError(err);
       }
     },
-    [],
+    [syncPasswordProvider],
   );
 
   const signInAdmin = useCallback(
@@ -301,19 +325,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           );
         }
         setUser(credential.user);
+        syncPasswordProvider(credential.user);
         setProfile(loaded);
         return loaded;
       } catch (err) {
         throw normalizeAuthError(err);
       }
     },
-    [],
+    [syncPasswordProvider],
   );
 
   const signOut = useCallback(async (): Promise<void> => {
     if (!auth) return;
     await firebaseSignOut(auth);
     setUser(null);
+    setHasPasswordProvider(false);
     setProfile(null);
   }, []);
 
@@ -460,6 +486,39 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [user],
   );
 
+  const setPasswordForGoogleAccount = useCallback(
+    async (newPassword: string): Promise<void> => {
+      const { auth: firebaseAuth } = requireFirebase();
+      const current = firebaseAuth.currentUser ?? user;
+      if (!current || !current.email) {
+        throw new Error('পাসওয়ার্ড সেট করতে লগইন করুন।');
+      }
+      if (newPassword.length < 6) {
+        throw new Error('নতুন পাসওয়ার্ড কমপক্ষে ৬ অক্ষরের হতে হবে।');
+      }
+      try {
+        await current.reload();
+        const refreshed = firebaseAuth.currentUser ?? current;
+        const alreadyHasPassword = refreshed.providerData.some(
+          (p) => p.providerId === 'password',
+        );
+        if (alreadyHasPassword) {
+          syncPasswordProvider(refreshed);
+          throw new Error(
+            'এই অ্যাকাউন্টে ইতিমধ্যেই একটি পাসওয়ার্ড সেট করা আছে। নিরাপত্তার জন্য তা পরিবর্তন করা হয়নি — পরিবর্তন করতে বর্তমান পাসওয়ার্ড ব্যবহার করুন।',
+          );
+        }
+        const credential = EmailAuthProvider.credential(refreshed.email!, newPassword);
+        await linkWithCredential(refreshed, credential);
+        await refreshed.reload();
+        syncPasswordProvider(firebaseAuth.currentUser ?? refreshed);
+      } catch (err) {
+        throw normalizeAuthError(err);
+      }
+    },
+    [user, syncPasswordProvider],
+  );
+
   return (
     <AuthContext.Provider
       value={{
@@ -468,6 +527,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         loading,
         isAdmin: profile?.role === 'admin',
         isConfigured: isFirebaseConfigured,
+        hasPasswordProvider,
         signInWithEmail,
         signUpWithEmail,
         signInWithGoogle,
@@ -478,6 +538,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         updateAccountProfile,
         updateCustomerProfile,
         changePassword,
+        setPasswordForGoogleAccount,
       }}
     >
       {children}

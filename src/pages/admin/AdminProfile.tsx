@@ -4,7 +4,14 @@ import { useAuth } from '../../context/AuthContext';
 import { useToast } from '../../context/ToastContext';
 
 export function AdminProfile() {
-  const { user, profile, updateAccountProfile, changePassword } = useAuth();
+  const {
+    user,
+    profile,
+    hasPasswordProvider,
+    updateAccountProfile,
+    changePassword,
+    setPasswordForGoogleAccount,
+  } = useAuth();
   const { showToast } = useToast();
 
   const [name, setName] = useState('');
@@ -25,10 +32,6 @@ export function AdminProfile() {
     setPhone(profile?.phone || '');
     setAddress(profile?.address || '');
   }, [profile, user]);
-
-  const hasPasswordProvider = Boolean(
-    user?.providerData.some((p) => p.providerId === 'password'),
-  );
 
   const handleProfileSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -80,14 +83,19 @@ export function AdminProfile() {
 
     setSavingPassword(true);
     try {
-      await changePassword(currentPassword, newPassword);
+      if (hasPasswordProvider) {
+        await changePassword(currentPassword, newPassword);
+        showToast('পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে!');
+      } else {
+        await setPasswordForGoogleAccount(newPassword);
+        showToast('পাসওয়ার্ড যুক্ত হয়েছে! এখন Google ও ইমেইল-পাসওয়ার্ড দুটো দিয়েই লগইন করতে পারবেন।');
+      }
       setCurrentPassword('');
       setNewPassword('');
       setConfirmPassword('');
-      showToast('পাসওয়ার্ড সফলভাবে পরিবর্তন হয়েছে!');
     } catch (err) {
       setPasswordError(
-        err instanceof Error ? err.message : 'পাসওয়ার্ড পরিবর্তন করা যায়নি।',
+        err instanceof Error ? err.message : 'পাসওয়ার্ড আপডেট করা যায়নি।',
       );
     } finally {
       setSavingPassword(false);
@@ -204,31 +212,26 @@ export function AdminProfile() {
       <section className="bg-white rounded-2xl border border-gray-200 p-5 sm:p-6">
         <h2 className="text-lg font-bold text-forest-900 mb-1 flex items-center gap-2">
           <KeyRound className="w-5 h-5 text-amberbrand-600" aria-hidden="true" />
-          পাসওয়ার্ড পরিবর্তন করুন
+          {hasPasswordProvider ? 'পাসওয়ার্ড পরিবর্তন করুন' : 'পাসওয়ার্ড সেট করুন (Google অ্যাকাউন্ট)'}
         </h2>
         <p className="text-xs text-gray-600 mb-4 pb-3 border-b border-gray-100">
-          নিরাপত্তার জন্য পাসওয়ার্ড পরিবর্তনের আগে আপনার বর্তমান পাসওয়ার্ড যাচাই করা হবে।
+          {hasPasswordProvider
+            ? 'নিরাপত্তার জন্য পাসওয়ার্ড পরিবর্তনের আগে আপনার বর্তমান পাসওয়ার্ড যাচাই করা হবে।'
+            : 'Google লগইনের পাশাপাশি ইমেইল-পাসওয়ার্ড দিয়েও লগইন করতে এখানে নতুন পাসওয়ার্ড যুক্ত করুন। আগে থেকে পাসওয়ার্ড থাকলে তা কখনোই পরিবর্তন করা হবে না।'}
         </p>
 
-        {!hasPasswordProvider ? (
-          <div className="flex items-start gap-2.5 bg-amber-50 border border-amber-200 text-amber-900 text-xs rounded-xl p-3.5">
-            <AlertCircle className="w-4 h-4 shrink-0 mt-0.5 text-amberbrand-600" aria-hidden="true" />
-            <span>
-              আপনি Google অ্যাকাউন্ট দিয়ে লগইন করেছেন। পাসওয়ার্ড পরিবর্তন করতে আপনার Google অ্যাকাউন্টের সেটিংস ব্যবহার করুন।
-            </span>
-          </div>
-        ) : (
-          <form onSubmit={handlePasswordSubmit} className="space-y-4 max-w-lg">
-            {passwordError && (
-              <div
-                role="alert"
-                className="flex items-start gap-2 bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-xl p-3"
-              >
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
-                <span>{passwordError}</span>
-              </div>
-            )}
+        <form onSubmit={handlePasswordSubmit} className="space-y-4 max-w-lg">
+          {passwordError && (
+            <div
+              role="alert"
+              className="flex items-start gap-2 bg-rose-50 border border-rose-200 text-rose-800 text-xs rounded-xl p-3"
+            >
+              <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" aria-hidden="true" />
+              <span>{passwordError}</span>
+            </div>
+          )}
 
+          {hasPasswordProvider && (
             <div>
               <label
                 htmlFor="admin-cur-pass"
@@ -247,61 +250,61 @@ export function AdminProfile() {
                 className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-forest-700 outline-none text-sm"
               />
             </div>
+          )}
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label
-                  htmlFor="admin-new-pass"
-                  className="block text-xs font-bold text-gray-700 mb-1"
-                >
-                  নতুন পাসওয়ার্ড *
-                </label>
-                <input
-                  id="admin-new-pass"
-                  type="password"
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                  value={newPassword}
-                  onChange={(e) => setNewPassword(e.target.value)}
-                  placeholder="কমপক্ষে ৬ অক্ষর"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-forest-700 outline-none text-sm"
-                />
-              </div>
-
-              <div>
-                <label
-                  htmlFor="admin-confirm-pass"
-                  className="block text-xs font-bold text-gray-700 mb-1"
-                >
-                  পাসওয়ার্ড নিশ্চিত করুন *
-                </label>
-                <input
-                  id="admin-confirm-pass"
-                  type="password"
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                  value={confirmPassword}
-                  onChange={(e) => setConfirmPassword(e.target.value)}
-                  placeholder="আবার লিখুন"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-forest-700 outline-none text-sm"
-                />
-              </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label
+                htmlFor="admin-new-pass"
+                className="block text-xs font-bold text-gray-700 mb-1"
+              >
+                {hasPasswordProvider ? 'নতুন পাসওয়ার্ড *' : 'পাসওয়ার্ড *'}
+              </label>
+              <input
+                id="admin-new-pass"
+                type="password"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                placeholder="কমপক্ষে ৬ অক্ষর"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-forest-700 outline-none text-sm"
+              />
             </div>
 
-            <button
-              type="submit"
-              disabled={savingPassword}
-              className="bg-amberbrand-500 hover:bg-amberbrand-600 disabled:opacity-50 text-white font-bold px-6 py-2.5 rounded-xl text-sm transition inline-flex items-center gap-2"
-            >
-              {savingPassword && (
-                <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-              )}
-              পাসওয়ার্ড আপডেট করুন
-            </button>
-          </form>
-        )}
+            <div>
+              <label
+                htmlFor="admin-confirm-pass"
+                className="block text-xs font-bold text-gray-700 mb-1"
+              >
+                পাসওয়ার্ড নিশ্চিত করুন *
+              </label>
+              <input
+                id="admin-confirm-pass"
+                type="password"
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                placeholder="আবার লিখুন"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 focus:border-forest-700 outline-none text-sm"
+              />
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            disabled={savingPassword}
+            className="bg-amberbrand-500 hover:bg-amberbrand-600 disabled:opacity-50 text-white font-bold px-6 py-2.5 rounded-xl text-sm transition inline-flex items-center gap-2"
+          >
+            {savingPassword && (
+              <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+            )}
+            {hasPasswordProvider ? 'পাসওয়ার্ড আপডেট করুন' : 'পাসওয়ার্ড সেট করুন'}
+          </button>
+        </form>
       </section>
     </div>
   );
