@@ -440,7 +440,18 @@ export async function deleteProductReview(reviewId: string): Promise<void> {
 export async function fetchAllUsers(): Promise<UserProfile[]> {
   const { db: firestore } = requireFirebase();
   const snap = await getDocs(collection(firestore, 'users'));
-  const list = snap.docs.map((d) => d.data() as UserProfile);
+  const list = snap.docs.map((d) => {
+    const data = d.data() as Partial<UserProfile>;
+    return {
+      uid: data.uid || d.id,
+      name: data.name || 'Customer',
+      email: data.email || '',
+      role: data.role || 'customer',
+      phone: data.phone || '',
+      address: data.address || '',
+      ...data,
+    } as UserProfile;
+  });
   return list.sort((a, b) => getTimestampMs(b.createdAt) - getTimestampMs(a.createdAt));
 }
 

@@ -153,10 +153,19 @@ async function ensureUserProfile(
     const safeName = (
       overrides?.name?.trim() ||
       firebaseUser.displayName?.trim() ||
+      firebaseUser.providerData.find((p) => p.displayName)?.displayName?.trim() ||
       'Customer'
     ).slice(0, 120);
-    const safeEmail = (firebaseUser.email || '').trim().toLowerCase().slice(0, 180);
+    const rawEmail =
+      firebaseUser.email ||
+      firebaseUser.providerData.find((p) => p.email)?.email ||
+      '';
+    const safeEmail = rawEmail.trim().toLowerCase().slice(0, 180);
     const safePhone = (overrides?.phone?.trim() || '').slice(0, 30);
+
+    if (!safeEmail) {
+      throw new Error('Google অ্যাকাউন্ট থেকে ইমেইল পাওয়া যায়নি। অন্য একটি ইমেইল দিয়ে চেষ্টা করুন।');
+    }
 
     const newProfile: UserProfile = {
       uid: firebaseUser.uid,
@@ -170,10 +179,15 @@ async function ensureUserProfile(
       createdAt: new Date().toISOString(),
     };
 
-    await setDoc(userRef, {
-      ...newProfile,
-      createdAt: serverTimestamp(),
-    });
+    try {
+      await setDoc(userRef, {
+        ...newProfile,
+        createdAt: serverTimestamp(),
+      });
+    } catch (err) {
+      console.error('[Auth] Failed to create users/{uid} document:', err);
+      throw err;
+    }
 
     return newProfile;
   })();
