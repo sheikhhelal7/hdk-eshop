@@ -28,6 +28,7 @@ import { formatCustomerAddress } from '../lib/format';
 import type { CustomerAddress, DeliveryArea, UserProfile } from '../types';
 
 const REDIRECT_TARGET_KEY = 'hdk_auth_redirect_to';
+const REDIRECT_PENDING_KEY = 'hdk_auth_redirect_pending';
 
 interface AuthContextValue {
   user: User | null;
@@ -229,15 +230,32 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // Complete Google redirect sign-in if the browser used redirect fallback
     getRedirectResult(auth)
       .then(async (result) => {
+        let wasPending = false;
+        try {
+          wasPending = window.sessionStorage.getItem(REDIRECT_PENDING_KEY) === '1';
+          window.sessionStorage.removeItem(REDIRECT_PENDING_KEY);
+        } catch {
+          // Ignore storage restrictions
+        }
+
         if (result?.user) {
           const loaded = await ensureUserProfile(result.user);
           setUser(result.user);
           syncPasswordProvider(result.user);
           setProfile(loaded);
           setAuthError('');
+        } else if (wasPending && !auth?.currentUser) {
+          setAuthError(
+            'ব্রাউজার Google রিডাইরেক্ট সেশন ব্লক করেছে। অনুগ্রহ করে এই সাইটের জন্য পপ-আপ চালু করুন অথবা Chrome/Safari ব্রাউজার থেকে চেষ্টা করুন।',
+          );
         }
       })
       .catch((err) => {
+        try {
+          window.sessionStorage.removeItem(REDIRECT_PENDING_KEY);
+        } catch {
+          // Ignore storage restrictions
+        }
         setAuthError(normalizeAuthError(err).message);
       });
 
@@ -329,6 +347,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           msg.includes('auth/operation-not-supported-in-this-environment')
         ) {
           try {
+            window.sessionStorage.setItem(REDIRECT_PENDING_KEY, '1');
             if (redirectTo) {
               window.sessionStorage.setItem(REDIRECT_TARGET_KEY, redirectTo);
             }

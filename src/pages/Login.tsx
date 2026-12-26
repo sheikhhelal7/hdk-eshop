@@ -13,6 +13,7 @@ interface LocationState {
 export function Login() {
   const {
     user,
+    profile,
     loading,
     authError,
     clearAuthError,
@@ -42,7 +43,7 @@ export function Login() {
   }, [authError, clearAuthError]);
 
   useEffect(() => {
-    if (!loading && user) {
+    if (!loading && user && profile) {
       let target = redirectTo;
       try {
         const stored = window.sessionStorage.getItem('hdk_auth_redirect_to');
@@ -55,7 +56,7 @@ export function Login() {
       }
       navigate(target, { replace: true });
     }
-  }, [user, loading, navigate, redirectTo]);
+  }, [user, profile, loading, navigate, redirectTo]);
 
   const handleGoogle = async () => {
     setError('');

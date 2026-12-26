@@ -96,13 +96,13 @@ function mergeCartItems(base: CartItem[], incoming: CartItem[]): CartItem[] {
 }
 
 export function CartProvider({ children }: { children: ReactNode }) {
-  const { user, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const [items, setItems] = useState<CartItem[]>(() => readGuestCart());
   const syncedUidRef = useRef<string | null>(null);
 
   const persist = useCallback(
     (next: CartItem[]) => {
-      if (user && isFirebaseConfigured && db) {
+      if (user && profile && isFirebaseConfigured && db) {
         updateDoc(doc(db, 'users', user.uid), { cart: next }).catch(() => {
           // Non-fatal sync error; state remains consistent locally
         });
@@ -110,7 +110,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         writeGuestCart(next);
       }
     },
-    [user],
+    [user, profile],
   );
 
   useEffect(() => {
@@ -121,6 +121,9 @@ export function CartProvider({ children }: { children: ReactNode }) {
       setItems(readGuestCart());
       return;
     }
+
+    // Wait until AuthContext creates/loads users/{uid} before syncing cart
+    if (!profile || profile.uid !== user.uid) return;
 
     if (syncedUidRef.current === user.uid) return;
     syncedUidRef.current = user.uid;
@@ -147,7 +150,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
         setItems(guestItems);
       }
     })();
-  }, [user, authLoading]);
+  }, [user, profile, authLoading]);
 
   const addItem = useCallback(
     (incoming: CartItem) => {

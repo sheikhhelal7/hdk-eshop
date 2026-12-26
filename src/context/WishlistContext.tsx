@@ -44,13 +44,13 @@ function writeGuestWishlist(items: WishlistItem[]): void {
 }
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
-  const { user, loading: authLoading } = useAuth();
+  const { user, profile, loading: authLoading } = useAuth();
   const [items, setItems] = useState<WishlistItem[]>(() => readGuestWishlist());
   const syncedUidRef = useRef<string | null>(null);
 
   const persist = useCallback(
     (next: WishlistItem[]) => {
-      if (user && isFirebaseConfigured && db) {
+      if (user && profile && isFirebaseConfigured && db) {
         updateDoc(doc(db, 'users', user.uid), { wishlist: next }).catch(() => {
           // Non-fatal sync error; state remains consistent locally
         });
@@ -58,7 +58,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
         writeGuestWishlist(next);
       }
     },
-    [user],
+    [user, profile],
   );
 
   useEffect(() => {
@@ -69,6 +69,9 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
       setItems(readGuestWishlist());
       return;
     }
+
+    // Wait until AuthContext creates/loads users/{uid} before syncing wishlist
+    if (!profile || profile.uid !== user.uid) return;
 
     if (syncedUidRef.current === user.uid) return;
     syncedUidRef.current = user.uid;
@@ -93,7 +96,7 @@ export function WishlistProvider({ children }: { children: ReactNode }) {
         setItems(guestItems);
       }
     })();
-  }, [user, authLoading]);
+  }, [user, profile, authLoading]);
 
   const has = useCallback(
     (productId: string) => items.includes(productId),
